@@ -64,6 +64,42 @@ exit "$SSH_RESULT"
 	}
 }
 
+func TestCodexPreflightBeforeReservation(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", home)
+	const fake = `#!/bin/sh
+for arg do command=$arg; done
+case "$command" in
+ *new-session*) echo start >> "$HOME/calls" ;;
+ *--version*) echo probe >> "$HOME/calls"; exit "$PROBE_STATUS" ;;
+ *) exit 1 ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(home, "ssh"), []byte(fake), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PROBE_STATUS", "73")
+	start := []string{"start", "--codex", "--dir", "/srv/my project", "studio", "task"}
+	if err := runSession(t.Context(), start); err == nil {
+		t.Fatal("started with a missing CLI")
+	}
+	t.Setenv("PROBE_STATUS", "0")
+	if err := runSession(t.Context(), start); err != nil {
+		t.Fatal(err)
+	}
+	store, err := sessionStore()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, err := store.Load("task"); err != nil || r.Kind != session.Codex {
+		t.Fatalf("wrong record: %+v %v", r, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(home, "calls")); err != nil || string(data) != "probe\nprobe\nstart\n" {
+		t.Fatalf("calls: %q %v", data, err)
+	}
+}
+
 func TestInvalidRunNeverContactsSSH(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
@@ -75,6 +111,7 @@ func TestInvalidRunNeverContactsSSH(t *testing.T) {
 		{"start", "lab"}, {"start", "--dir", "relative", "lab", "invalid"},
 		{"start", "lab", "../demo"}, {"start", "user@lab", "demo"},
 		{"attach", "unknown"}, {"stop", "unknown"}, {"inspect", "demo", "extra"},
+		{"start", "--codex", "--counter", "lab", "demo"}, {"start", "--codex", "lab", "invalid.name"},
 	} {
 		if err := runSession(t.Context(), args); err == nil {
 			t.Errorf("accepted %v", args)

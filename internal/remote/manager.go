@@ -14,6 +14,7 @@ var (
 	ErrUnavailable = errors.New("could not confirm the remote outcome")
 	ErrDirectory   = errors.New("the remote working directory is inaccessible")
 	ErrTmux        = errors.New("tmux is unavailable on the execution host")
+	ErrCodex       = errors.New("Codex CLI is unavailable on the execution host")
 	ErrMissing     = errors.New("the original tmux session is missing")
 )
 
@@ -21,18 +22,21 @@ var (
 // command output or credentials to the browser or controller logs.
 type Manager struct{}
 
-func (Manager) Probe(ctx context.Context, host, dir string) error {
+func (Manager) Probe(ctx context.Context, host, dir string, kind session.Kind) error {
 	if err := ValidateTarget(host, dir); err != nil {
 		return err
 	}
-	return manage(ctx, host, probeScript, dir)
+	return manage(ctx, host, probeFor(kind), dir)
 }
 
 func (Manager) Start(ctx context.Context, r session.Record, dir string) error {
 	if err := ValidateTarget(r.Host, dir); err != nil {
 		return err
 	}
-	return manageRun(ctx, r, startScript, dir, r.ID, "shell")
+	if r.Kind != session.Shell && r.Kind != session.Codex {
+		return ErrUnavailable
+	}
+	return manageRun(ctx, r, startScript, dir, r.ID, string(r.Kind))
 }
 
 func (Manager) Inspect(ctx context.Context, r session.Record) error {
@@ -76,12 +80,16 @@ func manage(ctx context.Context, host, script string, args ...string) error {
 		case 70:
 			return ErrTmux
 		case 71:
-			if script == probeScript || script == startScript {
+			if script == probeScript || script == codexProbeScript || script == startScript {
 				return ErrDirectory
 			}
 		case 72:
 			if script == existing || script == stopScript {
 				return ErrMissing
+			}
+		case 73:
+			if script == codexProbeScript || script == startScript {
+				return ErrCodex
 			}
 		}
 	}

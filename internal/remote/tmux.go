@@ -2,6 +2,7 @@ package remote
 
 import (
 	"context"
+	"errors"
 
 	"github.com/mikeyangyun/kitemux/internal/session"
 )
@@ -22,19 +23,23 @@ if [ "$mode" = counter ]; then
      sleep 1
    done
  ' counter
+elif [ "$mode" = codex ]; then
+` + findCodex + `
+ set -- "$@" /usr/bin/env "$codex_bin"
+elif [ "$mode" != shell ]; then
+ exit 1
 fi
 exec "$@"
 `
 
-func Start(ctx context.Context, r session.Record, dir string, counter bool) error {
+func Start(ctx context.Context, r session.Record, dir string) error {
 	if err := ValidateTarget(r.Host, dir); err != nil {
 		return err
 	}
-	mode := "shell"
-	if counter {
-		mode = "counter"
+	if !r.Kind.Valid() {
+		return errors.New("invalid session kind")
 	}
-	return ssh(ctx, r.Host, false, startScript, dir, r.ID, mode)
+	return ssh(ctx, r.Host, false, startScript, dir, r.ID, string(r.Kind))
 }
 
 const existing = prerequisites + `

@@ -16,7 +16,7 @@ type fakeSSH struct {
 	entered, release chan struct{}
 }
 
-func (f *fakeSSH) Probe(context.Context, string, string) error { return f.probe }
+func (f *fakeSSH) Probe(context.Context, string, string, session.Kind) error { return f.probe }
 func (f *fakeSSH) Start(_ context.Context, r session.Record, _ string) error {
 	f.starts++
 	f.target = r

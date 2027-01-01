@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/mikeyangyun/kitemux/internal/session"
 )
 
 var hostAlias = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,252}$`)
@@ -96,10 +98,32 @@ printf 'host=%s user=%s directory=%s\n' "$(hostname)" "$(id -un)" "$(pwd -P)"
 tmux -V
 `
 
+// Resolve an executable in the SSH account's PATH. Reject relative results
+// so selecting a working directory cannot select a program from that tree.
+const findCodex = `
+PATH="$PATH:$HOME/.local/bin"
+codex_bin=$(command -v codex || :)
+case "$codex_bin" in
+ /*) ;;
+ *) echo 'Codex CLI is unavailable on the SSH PATH.' >&2; exit 73 ;;
+esac
+`
+
+const codexProbeScript = probeScript + findCodex + `
+"$codex_bin" --version || exit 73
+`
+
+func probeFor(kind session.Kind) string {
+	if kind == session.Codex {
+		return codexProbeScript
+	}
+	return probeScript
+}
+
 // Probe checks the same remote directory and tools used to start a session.
-func Probe(ctx context.Context, host, dir string) error {
+func Probe(ctx context.Context, host, dir string, kind session.Kind) error {
 	if err := ValidateTarget(host, dir); err != nil {
 		return err
 	}
-	return ssh(ctx, host, false, probeScript, dir)
+	return ssh(ctx, host, false, probeFor(kind), dir)
 }

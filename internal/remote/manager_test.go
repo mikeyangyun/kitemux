@@ -46,7 +46,7 @@ fi
 			t.Fatal(err)
 		}
 	}
-	return Manager{}, session.Record{Host: "studio", ID: testID}, dir
+	return Manager{}, session.Record{Host: "studio", ID: testID, Kind: session.Shell}, dir
 }
 
 func TestManagedShell(t *testing.T) {
@@ -56,7 +56,7 @@ func TestManagedShell(t *testing.T) {
 		t.Fatal(err)
 	}
 	ctx := t.Context()
-	if err := m.Probe(ctx, r.Host, work); err != nil {
+	if err := m.Probe(ctx, r.Host, work, r.Kind); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Start(ctx, r, work); err != nil {
@@ -83,10 +83,56 @@ func TestManagedShell(t *testing.T) {
 	}
 }
 
+func TestCodexChecksVersionAndLaunchesOnlyInTmux(t *testing.T) {
+	m, r, dir := setupManager(t)
+	ctx := t.Context()
+	r.Kind = session.Codex
+	work := filepath.Join(dir, "project's workspace")
+	if err := os.Mkdir(work, 0700); err != nil {
+		t.Fatal(err)
+	}
+	const program = `#!/bin/sh
+[ "$#" = 1 ] && [ "$1" = --version ] || exit 2
+printf 'version %s\n' "$PWD" >> "$LOG"
+exit "$CODEX_STATUS"
+`
+	cli := filepath.Join(dir, "codex")
+	if err := os.WriteFile(cli, []byte(program), 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("CODEX_STATUS", "1")
+	if err := m.Probe(ctx, r.Host, work, r.Kind); err != ErrCodex {
+		t.Fatalf("broken CLI: %v", err)
+	}
+	t.Setenv("CODEX_STATUS", "0")
+	if err := m.Probe(ctx, r.Host, work, r.Kind); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Start(ctx, r, work); err != nil {
+		t.Fatal(err)
+	}
+	r.Kind = "codex --help"
+	if err := m.Start(ctx, r, work); err == nil {
+		t.Fatal("accepted arbitrary command")
+	}
+	if err := m.Inspect(ctx, r); err != nil {
+		t.Fatal(err)
+	}
+	log, err := os.ReadFile(os.Getenv("LOG"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := string(log)
+	if strings.Count(got, "version "+work+"\n") != 2 || strings.Count(got, "new-session") != 1 ||
+		!strings.Contains(got, " /usr/bin/env "+cli+"\n") || !strings.Contains(got, "has-session -t ="+testID) {
+		t.Fatalf("unexpected operations: %s", got)
+	}
+}
+
 func TestManagerRequiresPositiveEvidenceOfAbsence(t *testing.T) {
 	m, r, dir := setupManager(t)
 	ctx := t.Context()
-	if err := m.Probe(ctx, r.Host, filepath.Join(dir, "missing")); !errors.Is(err, ErrDirectory) {
+	if err := m.Probe(ctx, r.Host, filepath.Join(dir, "missing"), r.Kind); !errors.Is(err, ErrDirectory) {
 		t.Fatalf("directory error: %v", err)
 	}
 	for _, tc := range []struct {

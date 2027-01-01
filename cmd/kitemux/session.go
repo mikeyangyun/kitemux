@@ -12,8 +12,8 @@ import (
 	"github.com/mikeyangyun/kitemux/internal/session"
 )
 
-const sessionUsage = `Usage: kitemux session probe [--dir /path] HOST
-       kitemux session start [--dir /path] [--counter] HOST NAME
+const sessionUsage = `Usage: kitemux session probe [--dir /path] [--codex] HOST
+       kitemux session start [--dir /path] [--counter | --codex] HOST NAME
        kitemux session inspect NAME
        kitemux session attach NAME
        kitemux session stop NAME
@@ -71,6 +71,7 @@ func runSession(ctx context.Context, args []string) error {
 func launch(ctx context.Context, store session.Store, action string, args []string) error {
 	flags := flag.NewFlagSet("kitemux session "+action, flag.ContinueOnError)
 	dir := flags.String("dir", "", "absolute directory on the execution host (defaults to home)")
+	codex := flags.Bool("codex", false, "use interactive Codex CLI on the execution host")
 	var counter bool
 	if action == "start" {
 		flags.BoolVar(&counter, "counter", false, "run a continuity counter instead of a shell")
@@ -81,11 +82,20 @@ func launch(ctx context.Context, store session.Store, action string, args []stri
 		}
 		return err
 	}
+	kind := session.Shell
+	switch {
+	case *codex && counter:
+		return errors.New("choose either --codex or --counter")
+	case *codex:
+		kind = session.Codex
+	case counter:
+		kind = session.Counter
+	}
 	if action == "probe" {
 		if flags.NArg() != 1 {
 			return errors.New(sessionUsage)
 		}
-		return remote.Probe(ctx, flags.Arg(0), *dir)
+		return remote.Probe(ctx, flags.Arg(0), *dir, kind)
 	}
 	if flags.NArg() != 2 {
 		return errors.New(sessionUsage)
@@ -94,15 +104,19 @@ func launch(ctx context.Context, store session.Store, action string, args []stri
 	if err := remote.ValidateTarget(host, *dir); err != nil {
 		return err
 	}
-	kind := session.Shell
-	if counter {
-		kind = session.Counter
+	if kind == session.Codex {
+		if !session.ValidName(name) {
+			return errors.New("invalid session name")
+		}
+		if err := remote.Probe(ctx, host, *dir, kind); err != nil {
+			return fmt.Errorf("Codex preflight failed: %w", err)
+		}
 	}
 	record, err := store.Reserve(name, host, kind)
 	if err != nil {
 		return err
 	}
-	if err := remote.Start(ctx, record, *dir, counter); err != nil {
+	if err := remote.Start(ctx, record, *dir); err != nil {
 		return fmt.Errorf("start unconfirmed: %w. Check with kitemux session inspect %s", err, name)
 	}
 	fmt.Printf("Attach with kitemux session attach %s\n", name)

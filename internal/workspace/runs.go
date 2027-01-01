@@ -11,7 +11,7 @@ import (
 )
 
 type runtime interface {
-	Probe(context.Context, string, string) error
+	Probe(context.Context, string, string, session.Kind) error
 	Start(context.Context, session.Record, string) error
 	Inspect(context.Context, session.Record) error
 	Stop(context.Context, session.Record) error
@@ -52,7 +52,7 @@ func (w *Workspace) Probe(ctx context.Context, alias string) error {
 	if !ok {
 		return ErrNotFound
 	}
-	return w.ssh.Probe(ctx, h.Alias, h.Directory)
+	return w.ssh.Probe(ctx, h.Alias, h.Directory, session.Shell)
 }
 
 // A preflight failure leaves the name reusable. Once reserved, the immutable
@@ -71,7 +71,7 @@ func (w *Workspace) Create(ctx context.Context, name, alias, dir string) (Run, e
 	if exists {
 		return Run{}, session.ErrReserved
 	}
-	if err := w.ssh.Probe(ctx, alias, dir); err != nil {
+	if err := w.ssh.Probe(ctx, alias, dir, session.Shell); err != nil {
 		return Run{}, err
 	}
 	if err := ctx.Err(); err != nil {
