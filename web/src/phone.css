@@ -1,0 +1,21 @@
+.phone-access { display: flex; justify-content: flex-end; margin-top: 16px; }
+.phone-access button { min-height: 44px; justify-content: center; }
+.phone-dialog { text-align: center; width: min(410px, 100% - 24px); }
+.phone-dialog p { margin-top: 10px; text-wrap: pretty; }
+.phone-dialog .phone-qr {
+  display: block;
+  width: min(260px, 100%);
+  height: auto;
+  margin: 10px auto;
+  stroke: none;
+  fill: initial;
+  background: white;
+}
+.phone-timer { font-variant-numeric: tabular-nums; color: #194fba; }
+.phone-address { font: 14px ui-monospace, monospace; color: #536684; overflow-wrap: anywhere; }
+.phone-warning { background: #fff4df; color: #834709; border-radius: 9px; font-size: 14px; padding: 10px; }
+.phone-dialog .form-actions { margin-top: 18px; justify-content: center; flex-wrap: wrap; }
+.phone-dialog .form-actions button { flex: 1 0 auto; }
+@media (max-width: 520px) {
+  .phone-dialog { width: 100%; }
+}
