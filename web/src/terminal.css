@@ -45,10 +45,11 @@
 }
 .terminal-panel button:hover { background: #2c446c; }
 .terminal-panel button:active { background: #39588a; }
-.terminal-body { flex: 1; min-height: 0; padding: 14px var(--pad); }
+/* FitAddon measures its parent's full box. Keep the gutter outside it. */
+.terminal-body { flex: 1; min-height: 0; min-width: 0; margin: 14px var(--pad); }
 .terminal-body .xterm { height: 100%; }
 .terminal-body .xterm-helper-textarea { font-size: 16px !important; }
-.terminal-body .xterm-viewport { overscroll-behavior: contain; }
+.terminal-body .xterm-viewport { background-color: #0e192c; overscroll-behavior: contain; }
 .terminal-message, .toolbox {
   border-top: 1px solid #293b57;
   border-bottom: 0;
@@ -76,7 +77,7 @@
   .terminal-title h1 { font-size: 16px; }
   .terminal-state { font-size: 12px; }
   .terminal-bar button { padding: 6px 10px; font-size: 14px; }
-  .terminal-body { padding: 8px; }
+  .terminal-body { margin: 8px; }
   .terminal-message { padding: 9px; }
   .keys button { padding: 3px 0; font-size: 12px; }
 }
@@ -93,5 +94,5 @@
   .terminal-bar { padding-block: 3px; }
   .terminal-title span { display: none; }
   .toolbox { padding-block: 3px; }
-  .terminal-body { padding-block: 4px; }
+  .terminal-body { margin-block: 4px; }
 }

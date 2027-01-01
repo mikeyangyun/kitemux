@@ -45,6 +45,15 @@ async function open(context, mobile) {
   return page
 }
 
+async function checkFit(page) {
+  await page.waitForFunction(() => {
+    const bounds = document.querySelector('.terminal-body').getBoundingClientRect()
+    const grid = document.querySelector('.xterm-screen').getBoundingClientRect()
+    return grid.width > 0 && grid.height > 0 && grid.bottom <= bounds.bottom + 1 &&
+      grid.right <= bounds.right + 1
+  })
+}
+
 try {
   const context = await browser.newContext({ hasTouch: true, isMobile: true })
   context.setDefaultTimeout(12000)
@@ -52,6 +61,7 @@ try {
   await desktop.keyboard.type('unset HISTFILE; KM_PROBE=retained; echo $$ $KM_PROBE >> "$TMUX_TMPDIR/before"')
   await desktop.keyboard.press('Enter')
   const before = await marker('before')
+  await checkFit(desktop)
   assert.match(before, /^\d+ retained\n$/)
   const other = await context.newPage()
   await other.goto(url)
@@ -69,6 +79,7 @@ try {
   await mobile.keyboard.type('echo $$ $KM_PROBE >> "$TMUX_TMPDIR/after"; stty size > "$TMUX_TMPDIR/tall"')
   await mobile.getByRole('button', { name: 'Enter', exact: true }).tap()
   assert.equal(await marker('after'), before)
+  await checkFit(mobile)
   const tall = parseInt(await marker('tall'), 10)
   // A smaller visual area approximates the space left above a software keyboard.
   await mobile.setViewportSize({ width: 390, height: 380 })
@@ -81,6 +92,7 @@ try {
   await mobile.keyboard.type('stty size > "$TMUX_TMPDIR/short"')
   await mobile.getByRole('button', { name: 'Enter', exact: true }).tap()
   const short = parseInt(await marker('short'), 10)
+  await checkFit(mobile)
   assert.ok(short > 1 && short < tall - 5, `remote rows did not shrink: ${tall} -> ${short}`)
   await mobile.close()
   console.log(`${BROWSER} passed: exclusive writer, same PID and state, touch input, ${tall} -> ${short} rows`)
