@@ -10,6 +10,7 @@ boundaries. See [local development](../README.md#develop) for build and test com
 | [0001](adr/0001-go-controller.md) | Accepted | Build the self-hosted controller in Go |
 | [0002](adr/0002-web-first.md) | Accepted | Share one Web + PWA client across desktop and mobile |
 | [0003](adr/0003-ssh-tmux-runtime.md) | Accepted | Keep the workload on the execution host under tmux |
+| [0004](adr/0004-run-identity.md) | Accepted | Reserve a run identity before sending a start |
 
 ## Keeping the record useful
 
