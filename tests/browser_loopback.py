@@ -76,10 +76,17 @@ if __name__ == "__main__":
             finally:
                 subprocess.run([*CLI, "stop", "web-demo"], env=env, timeout=25, check=True)
 
-            pending = ["managed-1", "managed-codex"]
+            pending = ["managed-1", "managed-codex", "phone-codex"]
             try:
                 verify(root, env, manage=True)
-                # Check both tmux sessions independently of the browser.
+                # Keep Go and Playwright caches under the developer's home.
+                # Use the private SSH wrapper and workspace for all terminal operations.
+                phone_env = dict(os.environ, PATH=env["PATH"], KITEMUX_TEST_ROOT=str(root),
+                                 KITEMUX_TEST_HOST=HOST)
+                subprocess.run(["go", "test", "-tags", "webui", "-count=1", "-v",
+                                "-run", "^TestPhoneBrowser$", "./internal/server"],
+                               env=phone_env, check=True, timeout=90)
+                # Check each stopped tmux session independently of the browser.
                 for name in pending.copy():
                     result = subprocess.run([*CLI, "inspect", name], env=env,
                                             capture_output=True, text=True, timeout=25)
