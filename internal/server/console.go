@@ -20,11 +20,13 @@ type Console struct {
 	host        string
 	allowed     map[string]session.Record
 	code, token string
-	writers     sync.Map // remote run ID -> active browser attachment
+	writers     *sync.Map // remote run ID -> active browser attachment
+	pairing     *pairing
+	phone       bool
 }
 
 func NewConsole(host string, allowed map[string]session.Record) *Console {
-	return &Console{host: host, allowed: allowed, code: rand.Text(), token: rand.Text()}
+	return &Console{host: host, allowed: allowed, code: rand.Text(), token: rand.Text(), writers: &sync.Map{}}
 }
 
 func (c *Console) Code() string { return c.code }
@@ -43,7 +45,11 @@ func (c *Console) cookieName() string {
 
 func sameOrigin(w http.ResponseWriter, r *http.Request) bool {
 	origins := r.Header.Values("Origin")
-	if len(origins) != 1 || origins[0] != "http://"+r.Host {
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	if len(origins) != 1 || origins[0] != scheme+"://"+r.Host {
 		http.Error(w, "Invalid console origin", http.StatusForbidden)
 		return false
 	}
@@ -67,7 +73,11 @@ func (c *Console) login(w http.ResponseWriter, r *http.Request) {
 func (c *Console) authorized(w http.ResponseWriter, r *http.Request) bool {
 	w.Header().Set("Cache-Control", "no-store")
 	cookie, err := r.Cookie(c.cookieName())
-	if err != nil || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(c.token)) != 1 {
+	valid := r.Context().Value(pairedRequest{}) == true
+	if !c.phone {
+		valid = err == nil && subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(c.token)) == 1
+	}
+	if !valid {
 		http.Error(w, "Unlock the console first", http.StatusUnauthorized)
 		return false
 	}
@@ -81,6 +91,11 @@ func (c *Console) sessions(w http.ResponseWriter, r *http.Request) {
 	}
 	if c.workspace != nil {
 		w.Header().Set("X-KiteMux-Mode", "manage")
+	}
+	if c.phone {
+		w.Header().Set("X-KiteMux-Pairing", "phone")
+	} else if c.pairing != nil {
+		w.Header().Set("X-KiteMux-Pairing", "controller")
 	}
 	if c.protected() && !c.authorized(w, r) {
 		return

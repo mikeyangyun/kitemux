@@ -19,16 +19,30 @@ func (c *Console) Handler() http.Handler {
 	if c.workspace != nil {
 		c.managementRoutes(mux)
 	}
+	if c.pairing != nil {
+		c.pairingRoutes(mux)
+	}
 	if c.protected() {
-		mux.HandleFunc("POST /api/login", c.login)
+		if !c.phone {
+			mux.HandleFunc("POST /api/login", c.login)
+		}
 		mux.HandleFunc("GET /api/sessions/{name}/terminal", c.terminal)
 	}
 	mux.Handle("GET /", web.Handler())
+	ws := "ws://"
+	if c.phone && c.pairing.secure {
+		ws = "wss://"
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Referrer-Policy", "no-referrer")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://"+c.host+"; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
-		if c.protected() && r.Host != c.host && !(web.Development && (r.Host == "127.0.0.1:5173" || r.Host == "127.0.0.1:4173")) {
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' "+ws+c.host+"; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
+		if c.protected() && r.Host != c.host && !(web.Development && c.pairing == nil && (r.Host == "127.0.0.1:5173" || r.Host == "127.0.0.1:4173")) {
 			http.Error(w, "Invalid console host", http.StatusForbidden)
+			return
+		}
+		if c.phone {
+			c.servePhone(mux, w, r)
 			return
 		}
 		mux.ServeHTTP(w, r)
