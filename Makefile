@@ -1,4 +1,4 @@
-.PHONY: build install web check test-ssh test-browser run manage dev-api dev-web
+.PHONY: build install web check test-ssh test-browser run manage wifi dev-api dev-web
 
 build: web
 	go build -tags webui -o bin/kitemux ./cmd/kitemux
@@ -25,6 +25,9 @@ run: build
 
 manage: build
 	./bin/kitemux serve --manage
+
+wifi: build
+	./bin/kitemux serve --manage --lan
 
 dev-api:
 	go run ./cmd/kitemux serve
