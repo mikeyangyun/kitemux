@@ -1,5 +1,8 @@
 # Browser terminal guide
 
+To register hosts and create shells in the browser, use [management mode](management.md).
+The following setup covers sharing specific runs. Both modes use the same terminal.
+
 ## Open an existing shell
 
 Build the [bundled console](../README.md#run-locally) and follow the
@@ -73,7 +76,8 @@ BROWSER=webkit make test-browser
 
 The test runs the bundled server and a disposable SSH fixture. It checks exclusive
 writing, reconnecting after a tab closes, a retained shell PID and variable, touch
-input and a shorter terminal after the visible area shrinks. CI runs Chromium.
+input and a shorter terminal after the visible area shrinks. It also tests the
+[management workflow](management.md#verification). CI runs Chromium.
 Physical keyboard behavior, IME composition and app switching on a phone still need
 device testing. For acceptance, check keyboard show and hide, rotation, Chinese text
 entry, cursor movement, pasted text and resuming after background suspension.

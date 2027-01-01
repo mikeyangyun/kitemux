@@ -24,6 +24,9 @@ per remote ID within this process. A competing tab receives close code 4009.
 Detach releases that writer. Reconnection requires a deliberate action and never
 replays input or starts a replacement.
 
+[ADR 0006](0006-web-management.md) adds a separate management mode. It reuses this
+terminal bridge and writer policy for runs created in the browser workspace.
+
 Use the browser's visible viewport for terminal sizing, with a touch toolbar for
 keys commonly missing on software keyboards. Keep **Detach** distinct from **Ctrl+C**.
 Use the same terminal protocol for desktop and mobile.

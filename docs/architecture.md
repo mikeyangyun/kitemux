@@ -14,6 +14,10 @@ flowchart LR
   Runtime -->|SSH| Host["Execution host · isolated tmux"]
   Host --> Process["Shell or continuity counter"]
   Server -->|Load selected records| Store
+  Server -->|Management mode| Workspace["Hosts and managed runs"]
+  Workspace --> Index["Local workspace index"]
+  Workspace -->|Reserve and verify| Store
+  Workspace -->|Probe, start, inspect, stop| Runtime
   Browser -->|WebSocket| Bridge["Go · authorized terminal bridge"]
   Server -->|Authorize selected run| Bridge
   Bridge -->|Local PTY| Runtime
@@ -51,11 +55,57 @@ on the saved socket. A failed start or lost acknowledgement retains the reservat
 Inspection observes pane metadata without capturing terminal contents. Stop targets
 one session. SSH itself handles terminal input, output and window size during attachment.
 
+## Browser management
+
+The [management guide](management.md) covers the operator workflow.
+[ADR 0006](adr/0006-web-management.md) explains why management is opt-in.
+The React client discovers management mode from the `X-KiteMux-Mode: manage`
+header on `GET /api/sessions`. After unlock it loads the host catalog and run
+list. A host supplies an OpenSSH alias and an optional default working directory.
+The client copies that default into the form when the host changes and sends the
+resulting directory explicitly. An empty value selects the remote home.
+
+```mermaid
+sequenceDiagram
+  participant UI as Browser
+  participant W as Go workspace
+  participant Store as Local records and index
+  participant Host as SSH and tmux
+  UI->>W: Create session with host, name and directory
+  W->>Host: Check SSH, tmux and directory
+  alt Preflight fails
+    W-->>UI: Correct the request, no reservation
+  else Preflight succeeds
+    W->>Store: Reserve name and persist binding as unknown
+    Note over W,Store: Both writes must succeed before start
+    W->>Host: Start the exact run once
+    alt Start confirmed
+      W->>Store: Record ready
+      W-->>UI: Return run and open terminal
+    else Reply lost
+      W-->>UI: Keep reservation, check original run
+    end
+  end
+  UI->>W: Check original name
+  W->>Host: Inspect saved identity
+  W->>Store: Record ready, missing or unknown
+```
+
+One process holds `workspace.lock`. Each index update atomically replaces
+`workspace.json`. The server verifies every binding against its CLI record on
+startup. Independent SSH operations can run concurrently. A per-run guard
+serializes changes and blocks new attachments while an operation is pending.
+A confirmed stop targets the saved identity. The controller records **Unknown**
+before sending the stop so a crash cannot leave a stale success indication.
+List responses report the last observation and any pending action. A list refresh
+does not initiate SSH activity.
+
 ## Browser attachments
 
 The [browser terminal](browser-terminal.md) uses xterm.js, a WebSocket on the same
-origin and a PTY for a single OpenSSH client. The controller reads the selected records
-once at startup. [ADR 0005](adr/0005-browser-terminal.md) describes the trust model,
+origin and a PTY for a single OpenSSH client. In sharing mode the controller loads
+selected records at startup. Management mode resolves eligible runs from the
+workspace at each connection. [ADR 0005](adr/0005-browser-terminal.md) describes the trust model,
 writer ownership and mobile interaction.
 
 ```mermaid
@@ -67,7 +117,7 @@ sequenceDiagram
   UI->>Go: POST /api/login with access code
   Go-->>UI: Session cookie
   UI->>Go: GET /api/sessions
-  Go-->>UI: Shared names and aliases
+  Go-->>UI: Sessions within the current scope
   UI->>Go: WebSocket with name and initial size
   Go->>Go: Verify host, origin, cookie and run, claim writer
   Go->>SSH: Open PTY at requested size
@@ -89,24 +139,20 @@ in chunks up to 16 KiB with a ten-second write deadline and pings every twenty s
 The client splits input into 32 KiB chunks and disconnects on a pending input or output
 queue above 2 MiB. It never resends keystrokes across connections.
 
-## Planned extensions
-
-Keep these responsibilities separate as they acquire real implementations.
-
-- **Session management** tracks a host, working directory, managed session and individual runs.
-  Store request IDs and last observations in SQLite when persistence is needed.
-- **Runtime** creates, inspects, attaches to and stops a specific managed session on the host.
-  Keep creation separate from reattachment. A missing acknowledgement or a timeout leaves the
-  outcome unknown until the host can be checked.
-- **Agent adapters** describe how to launch and probe the shell or Codex CLI.
+## Execution boundary
 
 The execution host owns the process. Restarting the controller should leave a remote process
 alone. Rebooting the execution host ends the original process. Neither the UI nor a zero exit
-code can establish that an external action succeeded.
+code can establish that an external action succeeded. Future agent adapters can
+add launch and observation rules for Codex CLI while reusing the shell transport.
 
 ## Access boundary
 
-The console listens on IPv4 loopback. Only the CLI starts or stops sessions. The web
-terminal grants interactive shell access for explicitly shared names. The controller
+The console listens on IPv4 loopback. Plain `serve` exposes no terminals.
+`--session` allows terminal input for selected names. `--manage` allows a trusted
+operator to register SSH targets, launch shells and control workspace runs. These
+modes are mutually exclusive. The management API never enumerates other CLI records.
+Management writes require the console cookie, an exact origin and a bounded JSON
+body. OpenSSH retains control of credentials and host verification. The controller
 trusts its local account, local services and SSH configuration. Remote browser access
 requires a separate transport and access review. This release includes no tunnel.
