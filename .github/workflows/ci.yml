@@ -31,5 +31,6 @@ jobs:
             sudo apt-get update
             sudo apt-get install -y tmux openssh-server
           fi
-      - run: make check test-ssh
+      - run: pnpm --dir web exec playwright install --with-deps chromium
+      - run: make check test-ssh test-browser
       - run: ./bin/kitemux --help
