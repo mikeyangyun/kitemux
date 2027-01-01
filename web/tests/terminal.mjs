@@ -9,7 +9,7 @@ delete process.env.KITEMUX_TEST_CODE
 const browser = await ({ chromium, webkit })[BROWSER].launch()
 
 async function marker(name) {
-  // Read only the synthetic proof written by the shell, never its terminal transcript.
+  // Read only synthetic proof from the fixture, never a terminal transcript.
   const deadline = Date.now() + 10000
   while (Date.now() < deadline) {
     try {
@@ -20,7 +20,7 @@ async function marker(name) {
     }
     await delay(50)
   }
-  throw new Error(`The shell did not write ${name}`)
+  throw new Error(`The fixture did not write ${name}`)
 }
 
 async function open(context, mobile) {
@@ -105,14 +105,18 @@ async function verifyShared(context) {
 
 async function verifyManagement(context) {
   const { KITEMUX_TEST_HOST: host, KITEMUX_TEST_DIR: directory } = process.env
-  const page = await context.newPage()
-  await page.setViewportSize({ width: 390, height: 750 })
+  async function mobilePage() {
+    const page = await context.newPage()
+    await page.setViewportSize({ width: 390, height: 750 })
+    await page.goto(url)
+    return page
+  }
+  let page = await mobilePage()
   const button = name => page.getByRole('button', { name, exact: true })
   const field = name => page.getByLabel(name, { exact: true })
   const checkWidth = async () => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   }
-  await page.goto(url)
   await field('Access code').fill(code)
   await button('Unlock').tap()
   await button('Hosts').tap()
@@ -131,6 +135,7 @@ async function verifyManagement(context) {
 
   await button('Sessions').tap()
   await button('New session').tap()
+  assert.ok(await page.getByRole('radio', { name: 'Shell', exact: true }).isChecked())
   await page.getByRole('combobox', { name: 'Host', exact: true }).selectOption(host)
   assert.equal(await field('Working directory').inputValue(), root)
   await field('Session name').fill('managed-1')
@@ -165,12 +170,47 @@ async function verifyManagement(context) {
   await button('Stop session').tap()
   await page.getByText('Stopped', { exact: true }).waitFor()
   assert.equal(await button('Open terminal').count(), 0)
+
+  await button('New session').tap()
+  await page.getByRole('radio', { name: 'Codex', exact: true }).tap()
+  await field('Session name').fill('managed-codex')
+  await field('Working directory').fill(directory)
+  await checkWidth()
+  await button('Create and open').tap()
+  // Wait for rendered output, including a reply that cannot come from PTY echo.
+  const output = text => page.locator('.xterm-rows').filter({ hasText: text }).waitFor()
+  await output('KM-CODEX-READY')
+  await checkFit(page)
+  const codexPid = (await marker('codex-starts')).split(' ')[0]
+  assert.match(codexPid, /^\d+$/)
+  async function prompt(text, turn) {
+    await button('Show keyboard').tap()
+    await page.locator('.xterm-helper-textarea:focus').waitFor({ state: 'attached' })
+    await page.keyboard.type(text)
+    await button('Enter').tap()
+    await output(`KM-REPLY-${codexPid}-${turn}-${text}`)
+  }
+  await prompt('first', 1)
+  await page.close()
+  page = await mobilePage()
+  const codex = page.getByRole('listitem').filter({ hasText: 'managed-codex' })
+  await codex.getByText('Codex', { exact: true }).waitFor()
+  await button('Open terminal').tap()
+  await output(`KM-REPLY-${codexPid}-1-first`)
+  await prompt('第二条', 2)
+  assert.equal(await marker('codex-starts'), `${codexPid} ${directory}\n`)
+  await button('Detach').tap()
+  await codex.getByRole('button', { name: 'Stop', exact: true }).tap()
+  await button('Stop session').tap()
+  await codex.getByText('Stopped', { exact: true }).waitFor()
+  assert.equal(await button('Open terminal').count(), 0)
+
   await button('Hosts').tap()
   await button('Remove').tap()
   await button('Remove host').tap()
   await page.getByText('No hosts yet').waitFor()
   await page.close()
-  console.log(`${BROWSER} passed: mobile host setup, directory override, shell continuity and stop`)
+  console.log(`${BROWSER} passed: mobile host setup, directory override, shell and Codex fixture continuity and stop`)
 }
 
 try {

@@ -11,6 +11,27 @@ import tempfile
 from ssh_loopback import CLI, HOST, loopback
 
 
+def install_codex_fixture(root):
+    # An interactive stand-in on the isolated SSH PATH. No account or model is used.
+    program = root / "bin/codex"
+    program.write_text(r"""#!/bin/sh
+set -eu
+if [ "$#" -eq 1 ] && [ "$1" = --version ]; then
+    echo 'codex-cli 0.0.0'
+    exit 0
+fi
+[ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ] || exit 2
+printf '%s %s\n' "$$" "$PWD" >> "$TMUX_TMPDIR/codex-starts"
+echo KM-CODEX-READY
+turn=0
+while IFS= read -r prompt; do
+    turn=$((turn + 1))
+    printf 'KM-REPLY-%s-%s-%s\n' "$$" "$turn" "$prompt"
+done
+""")
+    program.chmod(0o700)
+
+
 def verify(root, env, *, manage=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
@@ -32,6 +53,7 @@ def verify(root, env, *, manage=False):
             if manage:
                 directory = root / "project's workspace"
                 directory.mkdir()
+                install_codex_fixture(root)
                 browser_env.update(KITEMUX_TEST_HOST=HOST, KITEMUX_TEST_DIR=str(directory))
             mode = "manage" if manage else "shared"
             subprocess.run(["node", "web/tests/terminal.mjs", mode],
@@ -54,16 +76,17 @@ if __name__ == "__main__":
             finally:
                 subprocess.run([*CLI, "stop", "web-demo"], env=env, timeout=25, check=True)
 
-            stopped = False
+            pending = ["managed-1", "managed-codex"]
             try:
                 verify(root, env, manage=True)
-                # Verify the terminal disappeared on the host, independently of the UI.
-                result = subprocess.run([*CLI, "inspect", "managed-1"], env=env,
-                                        capture_output=True, text=True, timeout=25)
-                stopped = result.returncode != 0 and "No replacement" in result.stderr
-                if not stopped:
-                    raise AssertionError("remote stop could not be confirmed")
+                # Check both tmux sessions independently of the browser.
+                for name in pending.copy():
+                    result = subprocess.run([*CLI, "inspect", name], env=env,
+                                            capture_output=True, text=True, timeout=25)
+                    if result.returncode == 0 or "No replacement" not in result.stderr:
+                        raise AssertionError(f"remote stop could not be confirmed for {name}")
+                    pending.remove(name)
             finally:
-                if not stopped:
-                    subprocess.run([*CLI, "stop", "managed-1"], env=env,
+                for name in pending:
+                    subprocess.run([*CLI, "stop", name], env=env,
                                    capture_output=True, timeout=25)
