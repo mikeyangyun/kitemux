@@ -32,7 +32,9 @@ func (w *Workspace) Runs() []Run {
 	return result
 }
 
-func (b binding) record() session.Record { return session.Record{Host: b.Host, ID: b.ID} }
+func (b binding) record() session.Record {
+	return session.Record{Host: b.Host, ID: b.ID, Kind: b.Kind}
+}
 
 // Attachment can only resolve runs from this index. A name alone grants no
 // access to other CLI records on the controller.
@@ -89,11 +91,11 @@ func (w *Workspace) reserve(name string, h Host, dir string) (binding, error) {
 	if w.data.Hosts[h.Alias] != h {
 		return binding{}, ErrConflict
 	}
-	r, err := w.store.Reserve(name, h.Alias)
+	r, err := w.store.Reserve(name, h.Alias, session.Shell)
 	if err != nil {
 		return binding{}, err
 	}
-	b := binding{ID: r.ID, Run: Run{Name: name, Host: h.Alias, Directory: dir, Status: "unknown", UpdatedAt: time.Now().UTC()}}
+	b := binding{ID: r.ID, Run: Run{Name: name, Kind: r.Kind, Host: h.Alias, Directory: dir, Status: "unknown", UpdatedAt: time.Now().UTC()}}
 	if err := w.update(func(next index) { next.Runs[name] = b }); err != nil {
 		return b, err
 	}

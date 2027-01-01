@@ -40,11 +40,12 @@ func (h Host) validate() error {
 }
 
 type Run struct {
-	Name      string    `json:"name"`
-	Host      string    `json:"host"`
-	Directory string    `json:"directory"`
-	Status    string    `json:"status"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	Name      string       `json:"name"`
+	Kind      session.Kind `json:"kind"`
+	Host      string       `json:"host"`
+	Directory string       `json:"directory"`
+	Status    string       `json:"status"`
+	UpdatedAt time.Time    `json:"updatedAt"`
 }
 
 // Keep the random tmux ID out of the browser response. Cross-check it against
@@ -113,7 +114,16 @@ func (w *Workspace) load() error {
 	}
 	for name, r := range w.data.Runs {
 		record, err := w.store.Load(name)
-		if err != nil || r.Name != name || record.ID != r.ID || record.Host != r.Host || remote.ValidateTarget(r.Host, r.Directory) != nil {
+		// Only shells could be created in workspaces predating kind metadata.
+		if record.Kind == "" {
+			record.Kind = session.Shell
+		}
+		if r.Kind == "" {
+			r.Kind = session.Shell
+			w.data.Runs[name] = r
+		}
+		if err != nil || r.Name != name || record != r.record() || r.Kind == session.Counter ||
+			remote.ValidateTarget(r.Host, r.Directory) != nil {
 			return fmt.Errorf("cannot verify workspace run %q", name)
 		}
 		switch r.Status {

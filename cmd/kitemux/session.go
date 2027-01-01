@@ -94,7 +94,11 @@ func launch(ctx context.Context, store session.Store, action string, args []stri
 	if err := remote.ValidateTarget(host, *dir); err != nil {
 		return err
 	}
-	record, err := store.Reserve(name, host)
+	kind := session.Shell
+	if counter {
+		kind = session.Counter
+	}
+	record, err := store.Reserve(name, host, kind)
 	if err != nil {
 		return err
 	}

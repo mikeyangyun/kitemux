@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -12,6 +13,54 @@ import (
 func newStore(t *testing.T) session.Store {
 	t.Helper()
 	return session.Store{Dir: filepath.Join(t.TempDir(), "account", "sessions")}
+}
+
+func TestLegacyShellAndConflictingKind(t *testing.T) {
+	store := newStore(t)
+	w := testWorkspace(t, store, &fakeSSH{})
+	if err := w.SaveHost(Host{Alias: "studio"}, false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Create(t.Context(), "demo", "studio", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{w.path, filepath.Join(store.Dir, "demo.json")} {
+		data, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		old := bytes.Replace(data, []byte(`,"kind":"shell"`), nil, 1)
+		if bytes.Equal(old, data) {
+			t.Fatal("missing kind in new record")
+		}
+		if err := os.WriteFile(file, old, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w = testWorkspace(t, store, &fakeSSH{})
+	if w.Runs()[0].Kind != session.Shell {
+		t.Fatal("legacy run should be a shell")
+	}
+	if _, err := w.Inspect(t.Context(), "demo"); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(w.path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(w.path, bytes.Replace(data, []byte(`"shell"`), []byte(`"codex"`), 1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if other, err := Open(store); err == nil {
+		other.Close()
+		t.Fatal("accepted mismatched program")
+	}
 }
 
 func TestPrivateWorkspaceAndHostLifecycle(t *testing.T) {

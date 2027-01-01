@@ -90,12 +90,13 @@ func (c *Console) sessions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	type entry struct {
-		Name string `json:"name"`
-		Host string `json:"host"`
+		Name string       `json:"name"`
+		Host string       `json:"host"`
+		Kind session.Kind `json:"kind,omitempty"`
 	}
 	list := make([]entry, 0, len(c.allowed))
 	for name, record := range c.allowed {
-		list = append(list, entry{name, record.Host})
+		list = append(list, entry{name, record.Host, record.Kind})
 	}
 	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
 	w.Header().Set("Content-Type", "application/json")

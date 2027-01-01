@@ -12,9 +12,22 @@ import (
 	"regexp"
 )
 
+// Kind identifies the program requested at creation. It never selects a new
+// command during attachment, inspection or stop.
+type Kind string
+
+const (
+	Shell   Kind = "shell"
+	Codex   Kind = "codex"
+	Counter Kind = "counter"
+)
+
+func (k Kind) Valid() bool { return k == Shell || k == Codex || k == Counter }
+
 type Record struct {
 	Host string `json:"host"`
 	ID   string `json:"id"`
+	Kind Kind   `json:"kind,omitempty"`
 }
 
 type Store struct {
@@ -38,7 +51,10 @@ func (s Store) path(name string) (string, error) {
 
 // Reserve publishes a complete record before any remote side effects. A name
 // stays reserved after a lost response, process exit or explicit stop.
-func (s Store) Reserve(name, host string) (Record, error) {
+func (s Store) Reserve(name, host string, kind Kind) (Record, error) {
+	if !kind.Valid() {
+		return Record{}, errors.New("invalid session kind")
+	}
 	path, err := s.path(name)
 	if err != nil {
 		return Record{}, err
@@ -49,7 +65,7 @@ func (s Store) Reserve(name, host string) (Record, error) {
 
 	var random [16]byte
 	rand.Read(random[:])
-	record := Record{Host: host, ID: "km-" + hex.EncodeToString(random[:])}
+	record := Record{Host: host, ID: "km-" + hex.EncodeToString(random[:]), Kind: kind}
 	file, err := os.CreateTemp(s.Dir, ".pending-")
 	if err != nil {
 		return Record{}, err
@@ -99,7 +115,9 @@ func (s Store) Load(name string) (Record, error) {
 		return Record{}, err
 	}
 	var record Record
-	if json.Unmarshal(data, &record) != nil || record.Host == "" || !validID.MatchString(record.ID) {
+	// Existing shell and counter records have no program metadata.
+	if json.Unmarshal(data, &record) != nil || record.Host == "" || !validID.MatchString(record.ID) ||
+		(record.Kind != "" && !record.Kind.Valid()) {
 		return Record{}, fmt.Errorf("invalid local record for run %q", name)
 	}
 	return record, nil

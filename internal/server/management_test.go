@@ -57,7 +57,7 @@ func managementRequest(c *Console, method, path, body, origin string, login bool
 
 func TestManagementBoundary(t *testing.T) {
 	c, store := managementFixture(t)
-	private, err := store.Reserve("private", "studio")
+	private, err := store.Reserve("private", "studio", session.Shell)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestManagementBoundary(t *testing.T) {
 
 func TestManagedHostAndSession(t *testing.T) {
 	c, store := managementFixture(t)
-	if _, err := store.Reserve("private", "studio"); err != nil {
+	if _, err := store.Reserve("private", "studio", session.Shell); err != nil {
 		t.Fatal(err)
 	}
 	request := func(method, path, body string, want int) string {
