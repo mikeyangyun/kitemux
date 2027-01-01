@@ -16,6 +16,7 @@
 .managed-row { padding: 22px 0; border-top: 1px solid #e0e8f3; gap: 15px; }
 .managed-row:last-child { padding-bottom: 4px; }
 .managed-row .run-icon { flex-shrink: 0; }
+.run-kind { color: #2756a6; font-weight: 600; }
 .item-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .item-details strong { font-size: 17px; letter-spacing: -.02em; }
 .item-details p { font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
@@ -48,8 +49,24 @@ body:has(.editor[open]) { overflow: hidden; }
 .editor h2 { font-size: 22px; letter-spacing: -.03em; }
 .editor fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .editor fieldset > p { margin-top: 12px; overflow-wrap: anywhere; }
-.editor label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; margin-top: 18px; }
-.editor input, .editor select {
+.editor label, .session-kind legend { font-size: 14px; font-weight: 600; }
+.editor label { display: grid; gap: 7px; margin-top: 18px; }
+.editor .session-kind { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.session-kind legend { padding: 0; margin-bottom: 7px; }
+.session-kind label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  margin: 0;
+  border: 1px solid #b9c9e0;
+  border-radius: 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.session-kind label:has(:checked) { background: #edf4ff; border-color: #235dcc; color: #1c52b6; }
+.session-kind input { margin: 0; width: 17px; height: 17px; accent-color: #235dcc; cursor: inherit; }
+.editor input:not([type=radio]), .editor select {
   background: white;
   color: #172e51;
   font: 400 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -60,7 +77,7 @@ body:has(.editor[open]) { overflow: hidden; }
   width: 100%;
   min-height: 46px;
 }
-.editor input:read-only { background: #edf2fa; }
+.editor input[readonly] { background: #edf2fa; }
 .editor small { display: block; color: #586e8a; font-size: 13px; line-height: 1.4; margin-top: 7px; }
 .editor [role=alert] { margin-top: 14px; }
 .form-actions { justify-content: flex-end; margin-top: 26px; }
@@ -90,4 +107,11 @@ body:has(.editor[open]) { overflow: hidden; }
 @media (max-width: 360px) {
   .workspace nav svg { display: none; }
   .row-actions button:first-child { flex-basis: 100%; }
+}
+@media (max-height: 650px) {
+  .editor { padding-block: 14px max(14px, env(safe-area-inset-bottom)); }
+  .editor .session-kind, .editor label { margin-top: 10px; gap: 4px; }
+  .session-kind label { margin-top: 0; gap: 7px; }
+  .editor small { margin-top: 4px; }
+  .form-actions { margin-top: 14px; }
 }

@@ -95,6 +95,15 @@ function Icon({ host = false }: { host?: boolean }) {
   )
 }
 
+function RunTarget({ run }: { run: ManagedRun }) {
+  return (
+    <>
+      <span className="run-kind">{run.kind === 'codex' ? 'Codex' : 'Shell'}</span>
+      {' · '}{run.host} · {run.directory || 'Remote home'}
+    </>
+  )
+}
+
 export function Workspace({ hosts, runs, reload, open }: Props) {
   const [tab, setTab] = useState<'Sessions' | 'Hosts'>('Sessions')
   const [editor, setEditor] = useState<Editor>()
@@ -200,7 +209,7 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
           {!runs.length && <li className="empty">
             <img src="/flight.svg" alt="" width="220" height="118" />
             <h3>No sessions yet</h3>
-            <p>{hosts.length ? 'Choose a host to start your first shell.' : 'Add a host to create a remote shell.'}</p>
+            <p>{hosts.length ? 'Start a shell or launch Codex on a saved host.' : 'Add a host to start a shell or launch Codex.'}</p>
           </li>}
           {runs.map(run => {
             const canOpen = run.status === 'ready' || run.status === 'unknown'
@@ -212,7 +221,7 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
                 <div className="item-details">
                   <strong>{run.name}</strong>
                   <span className="status" data-result={run.status}>{labels[run.status]}</span>
-                  <p>{run.host} · {run.directory || 'Remote home'}</p>
+                  <p><RunTarget run={run} /></p>
                   <small>Last update <time dateTime={run.updatedAt}>{new Date(run.updatedAt).toLocaleString()}</time></small>
                 </div>
                 {canCheck && <div className="row-actions">
@@ -234,7 +243,7 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
           {editor.kind === 'remove' && <p>Remove <strong>{editor.host.alias}</strong> from this workspace? Its SSH configuration and session history will stay intact.</p>}
           {editor.kind === 'session' && <SessionFields hosts={hosts} />}
           {editor.kind === 'stop' && <>
-            <p className="stop-target"><strong>{editor.run.name}</strong><br />{editor.run.host} · {editor.run.directory || 'Remote home'}</p>
+            <p className="stop-target"><strong>{editor.run.name}</strong><br /><RunTarget run={editor.run} /></p>
             <p>This ends all windows and panes in the tmux session. Unsaved work may be lost. To keep it running, cancel and detach.</p>
           </>}
         </Dialog>

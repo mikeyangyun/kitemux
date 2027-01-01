@@ -62,7 +62,7 @@ export default function Terminal({ run, onBack }: { run: Run; onBack: () => void
         <img src="/kite.svg" alt="" width="34" height="34" />
         <div className="terminal-title">
           <h1>{run.name}</h1>
-          <span>{run.host}</span>
+          <span>{run.kind === 'codex' && 'Codex · '}{run.host}</span>
         </div>
         <span role="status" className="terminal-state" data-live={online}>{status}</span>
         {online && (

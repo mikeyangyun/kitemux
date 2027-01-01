@@ -92,7 +92,7 @@
 }
 @media (max-height: 400px) {
   .terminal-bar { padding-block: 3px; }
-  .terminal-title span { display: none; }
+  .terminal-title span { font-size: 12px; }
   .toolbox { padding-block: 3px; }
   .terminal-body { margin-block: 4px; }
 }

@@ -7,6 +7,12 @@ export function SessionFields({ hosts }: { hosts: Host[] }) {
 
   return (
     <>
+      <fieldset className="session-kind">
+        <legend>Session type</legend>
+        <label><input type="radio" name="kind" value="shell" defaultChecked />Shell</label>
+        <label><input type="radio" name="kind" value="codex" aria-describedby="codex-hint" />Codex</label>
+      </fieldset>
+      <small id="codex-hint">Codex requires the CLI on the remote host.</small>
       <label>Host
         <select name="host" required value={alias} onChange={event => {
           const next = event.target.value
@@ -24,12 +30,12 @@ export function SessionFields({ hosts }: { hosts: Host[] }) {
         <input name="name" required maxLength={48} pattern="[a-z0-9][a-z0-9_\-]{0,47}"
           placeholder="my-project" autoCapitalize="none" autoComplete="off" spellCheck={false} />
       </label>
-      <small>Use a new name with lowercase letters, numbers, hyphens or underscores. Start with a letter or number.</small>
+      <small>Use a new name with a–z, 0–9, - or _. Start with a letter or digit.</small>
       <label>Working directory
         <input name="directory" value={directory} onChange={event => setDirectory(event.target.value)}
           placeholder="Remote home" autoCapitalize="none" spellCheck={false} autoComplete="off" />
       </label>
-      <small>Use an existing absolute path on the selected host. Clear the field to start in its home directory.</small>
+      <small>Use an existing absolute path or leave blank for the remote home.</small>
     </>
   )
 }

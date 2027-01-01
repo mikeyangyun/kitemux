@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Workspace } from './Workspace'
 import type { Host, ManagedRun } from './workspaceApi'
 
-export type Run = { name: string; host: string }
+export type Run = { name: string; host: string; kind?: 'shell' | 'codex' | 'counter' }
 type Props = { onOpen: (run: Run) => void; revision: number }
 
 function Unlock({ onSuccess, management }: { onSuccess: () => void; management: boolean }) {
@@ -33,7 +33,7 @@ function Unlock({ onSuccess, management }: { onSuccess: () => void; management: 
 
   return (
     <form className="unlock" onSubmit={submit}>
-      <p>Enter the access code printed by <code>kitemux serve</code> to {management ? 'manage hosts and shell sessions' : 'open your terminals'}.</p>
+      <p>Enter the access code printed by <code>kitemux serve</code> to {management ? 'manage hosts and sessions' : 'open your terminals'}.</p>
       <div>
         <input type="password" name="code" aria-label="Access code" placeholder="Access code"
           required maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false} />
@@ -108,7 +108,10 @@ export function Sessions({ onOpen, revision }: Props) {
               <span className="run-icon" aria-hidden="true">
                 <svg viewBox="0 0 20 20"><path d="m3 5 5 5-5 5m7 0h7" /></svg>
               </span>
-              <div><strong>{run.name}</strong><p>{run.host}</p></div>
+              <div>
+                <strong>{run.name}</strong>
+                <p>{run.kind === 'codex' && <><span className="run-kind">Codex</span> · </>}{run.host}</p>
+              </div>
               <button className="primary" onClick={() => onOpen(run)}>Open terminal</button>
             </li>
           ))}
