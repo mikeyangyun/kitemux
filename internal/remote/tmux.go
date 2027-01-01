@@ -62,9 +62,12 @@ exec tmux -L "$id" list-panes -s -t "=$id" -F 'session=#{session_name} created=#
 `, r.ID)
 }
 
-const attachScript = existing + `
-exec tmux -L "$id" -f /dev/null attach-session -t "=$id"
-`
+const attachTarget = ` -L "$id" -f /dev/null attach-session -t "=$id"`
+const attachScript = existing + "exec tmux" + attachTarget
+
+// xterm.js always speaks UTF-8. A non-interactive SSH environment may omit
+// the locale, in which case tmux otherwise substitutes underscores for text.
+const browserAttachScript = existing + "exec tmux -u" + attachTarget
 
 func Attach(ctx context.Context, r session.Record) error {
 	return ssh(ctx, r.Host, true, attachScript, r.ID)

@@ -46,7 +46,7 @@ test "$3" = -x
 for arg do command=$arg; done
 case "$command" in
  *new-session*|*kill-session*) exit 12 ;;
- *attach-session*km-0123456789abcdef0123456789abcdef*) ;;
+ *"exec tmux -u "*attach-session*km-0123456789abcdef0123456789abcdef*) ;;
  *) exit 13 ;;
 esac
 stty -echo

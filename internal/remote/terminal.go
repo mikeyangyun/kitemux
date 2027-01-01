@@ -34,7 +34,7 @@ func OpenTerminal(ctx context.Context, r session.Record, cols, rows uint16) (*Te
 	}
 	// Browser input must never reach OpenSSH's local escape commands.
 	args := []string{"-e", "none", "-x", "-o", "PermitLocalCommand=no"}
-	args = append(args, sshArgs(r.Host, true, shellCommand(attachScript, r.ID))...)
+	args = append(args, sshArgs(r.Host, true, shellCommand(browserAttachScript, r.ID))...)
 	cmd := exec.Command("ssh", args...)
 	cmd.Env = append(os.Environ(), "TERM=xterm-256color")
 	master, err := pty.StartWithSize(cmd, &pty.Winsize{Cols: cols, Rows: rows})
