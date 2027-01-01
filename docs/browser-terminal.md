@@ -1,6 +1,6 @@
 # Browser terminal guide
 
-To register hosts and create shells in the browser, use [management mode](management.md).
+To register hosts and launch shells or [Codex](codex.md), use [management mode](management.md).
 The following setup covers sharing specific runs. Both modes use the same terminal.
 
 ## Open an existing shell
@@ -50,10 +50,11 @@ alone does not provide a LAN or cellular connection. Keep this build off public 
 | In use | Detach in the first tab. Then select **Reconnect**. A dropped connection can take a heartbeat cycle to clear |
 | Detached or disconnected | Use **Reconnect** for the original run. If it fails, use `kitemux session inspect NAME` to check the host |
 | Server restarted | Return to **Sessions**, unlock with the new code and select the original name |
-| Buffer full | Check what the shell received before entering anything again |
+| Buffer full | Check what the remote program received before entering anything again |
 
 The access code is valid for this server process. Keep its standard output private.
-The code grants shell input for **all** shared runs. Unlocking issues an HttpOnly,
+The code grants interactive input for **all** shared runs, including the ability
+to answer Codex approval prompts. Unlocking issues an HttpOnly,
 SameSite=Strict session cookie scoped to `/api/`. Closing a tab leaves the browser
 unlocked. Stop the server to invalidate the code, cookie and browser connections.
 Cookies are scoped to a host and path across ports. Use a trusted local machine.

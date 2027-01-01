@@ -1,11 +1,11 @@
 # KiteMux
 
 🪁 KiteMux is an open-source, self-hosted console for running and monitoring AI coding agents
-across your own machines. The roadmap starts with Codex CLI, followed by Claude Code and Gemini CLI.
+across your own machines. Codex CLI is supported. Claude Code and Gemini CLI are planned.
 
-**Current status** — Manage SSH hosts and shell sessions from a responsive web console.
-Start a shell in a remote directory, disconnect, return to it or stop it. The CLI
-remains available. Agent-specific controls are planned.
+**Current status** — Manage SSH hosts and launch a shell or interactive Codex CLI
+in a remote directory. Use the same browser terminal on desktop or mobile to read
+output, type instructions, detach and return to the running process.
 
 ## Run locally
 
@@ -31,13 +31,32 @@ make manage
 
 This builds KiteMux and runs `./bin/kitemux serve --manage`. Enter the printed code
 at [the console](http://127.0.0.1:8787/). In **Hosts**, add a trusted alias and
-test the connection. In **Sessions**, select **New session**, choose the host,
-enter a fresh name and working directory, then select **Create and open**.
+test the connection. In **Sessions**, select **New session**, choose **Shell**
+or **Codex**, select the host and enter a fresh name and working directory.
+Select **Create and open** to launch the session.
 Use **Detach** to keep working later. **Stop** ends the selected tmux session after confirmation.
 
 Keep this code private. It grants access to the controller's SSH capabilities and
 all browser-managed runs. See the [management guide](docs/management.md) for scope,
 mobile interaction and recovery.
+
+## Run Codex
+
+Install and sign in to [Codex CLI](https://developers.openai.com/codex/cli/)
+on the **execution host** under the SSH account. In the new session form choose
+**Codex** and an existing project directory. KiteMux checks `codex --version`
+before reserving the name. Review any trust and approval prompts in the terminal.
+Reopen the same session after detaching to continue working.
+
+For a CLI-only workflow, use the same SSH alias and a fresh name.
+
+```sh
+./bin/kitemux session probe --codex --dir /srv/project studio
+./bin/kitemux session start --codex --dir /srv/project studio review-1
+./bin/kitemux session attach review-1
+```
+
+See the [Codex guide](docs/codex.md) for setup, mobile use and recovery.
 
 ## Share an existing browser terminal
 
@@ -90,7 +109,8 @@ From the same controller account, return to the repository and run the following
 
 Check that the latest line has the original startup time and PID with a higher count.
 Detach again. Use `./bin/kitemux session stop demo-1` only when you want to end that
-tmux session. Omit `--counter` to start a regular shell. Both modes support `--dir`.
+tmux session. Use no mode flag for a regular shell, or `--codex` for Codex CLI.
+All three support `--dir`.
 
 Run names remain reserved, including after stop or a lost SSH reply. Inspect the
 original run before taking further action. See the [session guide](docs/sessions.md)

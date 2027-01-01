@@ -3,6 +3,7 @@
 Read the [architecture overview](architecture.md) for the current components and their
 boundaries. See [local development](../README.md#develop) for build and test commands.
 Start with [host and session management](management.md) to operate the workspace in a browser.
+The [Codex guide](codex.md) covers remote setup, interactive prompts and continuity.
 The [SSH session guide](sessions.md) covers prerequisites, commands, recovery and
 continuity checks.
 The [browser terminal guide](browser-terminal.md) covers access, touch controls,
@@ -18,6 +19,7 @@ reattachment and end-to-end testing.
 | [0004](adr/0004-run-identity.md) | Accepted | Reserve a run identity before sending a start |
 | [0005](adr/0005-browser-terminal.md) | Accepted | Attach one browser writer to an explicitly shared run |
 | [0006](adr/0006-web-management.md) | Accepted | Enable browser host and session management explicitly |
+| [0007](adr/0007-interactive-codex.md) | Accepted | Launch interactive Codex CLI directly in a dedicated tmux pane |
 
 ## Keeping the record useful
 

@@ -1,4 +1,4 @@
-# Manage SSH hosts and shell sessions
+# Manage SSH hosts and sessions
 
 ## Start the console
 
@@ -43,15 +43,16 @@ management list. Use [terminal sharing](browser-terminal.md) to share those runs
 
 ## Create, return and stop
 
-1. Go to **Sessions** and select **New session**. Choose the host first.
+1. Go to **Sessions** and select **New session**. Choose **Shell** (default) or
+   [**Codex**](codex.md), then choose a host.
    Each selection fills in that host's default directory.
 2. Enter a fresh name such as `site-1`. Use 1–48 lowercase ASCII letters, digits,
    hyphens or underscores, starting with a letter or digit. Names are shared
    with the CLI and remain reserved after use.
 3. Keep or change the existing absolute path in **Working directory**. Clear
-   it to use the remote home for this run. Select **Create and open**. After
-   the shell starts, KiteMux opens its terminal. Run `pwd` to check the directory.
-4. Use **Detach** or close the tab to leave the shell running. Return to
+   it to use the remote home for this run. Select **Create and open**. Check
+   the directory with `pwd` in a shell or `/status` in Codex.
+4. Use **Detach** or close the tab to leave the program running. Return to
    **Sessions** and select **Open terminal** on the same name. Reattaching
    never starts a replacement.
 5. To end the session, leave the terminal, select **Stop** and check the name,
@@ -70,7 +71,7 @@ original remote identity. Reloading the page only reads the local list.
 
 | Situation | What to do |
 | --- | --- |
-| Directory, tmux or SSH preflight failed | Fix the path or host setup and retry. A failed preflight leaves a fresh name available |
+| Directory, tmux, Codex or SSH preflight failed | Fix the path or host setup and retry. A failed preflight leaves a fresh name available |
 | Name reserved or no reply after creation | Refresh the list and check the original name before submitting more work. If absent, run `./bin/kitemux session inspect NAME` on the controller |
 | Ready | Open the terminal. If attachment fails, check the session and connectivity |
 | Unknown | Restore SSH connectivity and check again. The operation may have reached the host |
@@ -91,5 +92,6 @@ Follow the [browser test setup](browser-terminal.md#automated-verification).
 `make test-browser` uses a temporary SSH server and a touch-sized viewport.
 It checks host setup and editing, a missing directory followed by a corrected
 path, the original shell PID, variable and working directory after reattachment,
-stop cancellation, confirmed stop and host removal. A CLI inspection independently
-checks that the stopped tmux session is gone.
+stop cancellation, confirmed stop and host removal. A [Codex test program](codex.md#verification)
+also checks touch input and reconnect. CLI inspection independently verifies
+that both stopped tmux sessions are gone.

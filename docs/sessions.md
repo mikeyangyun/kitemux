@@ -3,7 +3,7 @@
 The CLI can run without the HTTP server. Use `make build` for the complete binary
 or `go build -o bin/kitemux ./cmd/kitemux` for the CLI and API alone.
 For a browser attachment, follow the [web terminal guide](browser-terminal.md) after starting a run.
-To create and manage shells in the browser, use [management mode](management.md).
+To create and manage shells or Codex in the browser, use [management mode](management.md).
 
 ## Before starting
 
@@ -24,11 +24,15 @@ Use `./bin/kitemux session` followed by one of these commands.
 
 | Command | Effect |
 | --- | --- |
-| `probe [--dir /absolute/path] HOST` | Check the remote account, directory and tmux version without reserving a name |
-| `start [--dir /absolute/path] [--counter] HOST NAME` | Reserve NAME, then create one detached shell or sample counter |
+| `probe [--dir /absolute/path] [--codex] HOST` | Check the remote account, directory, tmux and optionally Codex version without reserving a name |
+| `start [--dir /absolute/path] [--codex \| --counter] HOST NAME` | Reserve NAME and create one detached shell, interactive Codex process or sample counter |
 | `inspect NAME` | Show tmux creation time, attached client count and pane IDs, PIDs and dead flags |
 | `attach NAME` | Open a terminal on the exact saved session. Detach with **Ctrl-b**, then **d** |
 | `stop NAME` | End the saved tmux session, including its windows and panes |
+
+Choose at most one of `--codex` and `--counter`. A [Codex start](codex.md) checks
+the program and directory before reservation. Shell and counter starts reserve
+immediately after local validation.
 
 Use a real interactive terminal for attachment. Standard tmux controls apply because
 KiteMux uses a dedicated server per run with an empty tmux configuration. Ordinary
@@ -66,7 +70,8 @@ login. A separate machine and real network interruption still require manual tes
 ## Failure and recovery
 
 Each controller account keeps a [private mapping](adr/0004-run-identity.md) in
-`~/.kitemux/sessions/NAME.json`. It contains the SSH alias and random remote ID.
+`~/.kitemux/sessions/NAME.json`. It contains the SSH alias, random remote ID
+and, for new runs, the selected program kind.
 Keep the alias pointed at the same host and user. Keep this directory across upgrades.
 Preserve the sibling `workspace.json` too when using browser management.
 No session output or private keys are stored there.

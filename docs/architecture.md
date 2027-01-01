@@ -21,10 +21,9 @@ flowchart LR
   Browser -->|WebSocket| Bridge["Go · authorized terminal bridge"]
   Server -->|Authorize selected run| Bridge
   Bridge -->|Local PTY| Runtime
-  Host -.-> Codex["Codex CLI"]
+  Host --> Codex["Interactive Codex CLI"]
 ```
 
-Solid lines show the current build. Dashed lines show the next development stage.
 The health endpoint reports only that the local API is responding.
 
 ## Session lifecycle
@@ -38,7 +37,10 @@ sequenceDiagram
   participant CLI as Controller CLI
   participant Store as Local records
   participant Host as SSH and tmux
-  CLI->>Store: Reserve name and random ID
+  opt Codex
+    CLI->>Host: Verify directory, tmux and Codex version
+  end
+  CLI->>Store: Reserve name, kind and random ID
   Store-->>CLI: Exclusive reservation succeeded
   CLI->>Host: Start detached session on a dedicated socket
   Host-->>CLI: Session and pane metadata
@@ -71,8 +73,8 @@ sequenceDiagram
   participant W as Go workspace
   participant Store as Local records and index
   participant Host as SSH and tmux
-  UI->>W: Create session with host, name and directory
-  W->>Host: Check SSH, tmux and directory
+  UI->>W: Create session with kind, host, name and directory
+  W->>Host: Check SSH, tmux, directory and selected program
   alt Preflight fails
     W-->>UI: Correct the request, no reservation
   else Preflight succeeds
@@ -129,7 +131,7 @@ sequenceDiagram
   UI--xGo: Detach or lose connection
   Go->>SSH: Close PTY and reap the SSH client
   Go->>Go: Release writer
-  Note over Host: Original shell keeps running
+  Note over Host: Original program keeps running
 ```
 
 Binary frames carry terminal bytes. A text frame carries one resize object with integer
@@ -139,18 +141,37 @@ in chunks up to 16 KiB with a ten-second write deadline and pings every twenty s
 The client splits input into 32 KiB chunks and disconnects on a pending input or output
 queue above 2 MiB. It never resends keystrokes across connections.
 
+## Program selection
+
+The management API accepts `kind` on `POST /api/sessions`. The supported values
+are `shell` and `codex`. Omitting the field preserves the existing shell workflow.
+The continuity counter remains CLI-only. The reservation and workspace index
+both store the requested kind. On startup the workspace verifies host, kind and
+ID. Older workspace entries map to shells. Older standalone CLI records carry
+no type information and still resolve to the same ID.
+
+The [Codex path](codex.md) adds a version check before reservation. The remote
+start script changes to the chosen directory and gives tmux a fixed argument
+list to launch the executable in its own PTY. The controller never injects a
+command into an interactive shell. Codex uses the remote account's configuration,
+authentication and permissions. The same WebSocket bridge forwards input and
+output for both programs. Browser attachments request UTF-8 from tmux even when
+SSH does not supply a locale. [ADR 0007](adr/0007-interactive-codex.md) covers
+the alternatives and limitations.
+
 ## Execution boundary
 
 The execution host owns the process. Restarting the controller should leave a remote process
 alone. Rebooting the execution host ends the original process. Neither the UI nor a zero exit
-code can establish that an external action succeeded. Future agent adapters can
-add launch and observation rules for Codex CLI while reusing the shell transport.
+code can establish that an external action succeeded. A ready run records a tmux
+observation. KiteMux does not infer model availability, pending approvals or task
+completion from terminal text.
 
 ## Access boundary
 
 The console listens on IPv4 loopback. Plain `serve` exposes no terminals.
 `--session` allows terminal input for selected names. `--manage` allows a trusted
-operator to register SSH targets, launch shells and control workspace runs. These
+operator to register SSH targets, launch shells or Codex and control workspace runs. These
 modes are mutually exclusive. The management API never enumerates other CLI records.
 Management writes require the console cookie, an exact origin and a bounded JSON
 body. OpenSSH retains control of credentials and host verification. The controller
