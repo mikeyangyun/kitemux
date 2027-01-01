@@ -27,7 +27,10 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	const usage = "Usage: kitemux serve [--port 8787]"
+	const usage = "Usage: kitemux serve [--port 8787]\n" + sessionUsage
+	if len(args) > 0 && args[0] == "session" {
+		return session(ctx, args[1:])
+	}
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		fmt.Println(usage)
 		return nil
