@@ -51,10 +51,12 @@ exec tmux -L "$id" list-panes -s -t "=$id" -F 'session=#{session_name} created=#
 `, r.ID)
 }
 
-func Attach(ctx context.Context, r session.Record) error {
-	return ssh(ctx, r.Host, true, existing+`
+const attachScript = existing + `
 exec tmux -L "$id" -f /dev/null attach-session -t "=$id"
-`, r.ID)
+`
+
+func Attach(ctx context.Context, r session.Record) error {
+	return ssh(ctx, r.Host, true, attachScript, r.ID)
 }
 
 func Stop(ctx context.Context, r session.Record) error {
