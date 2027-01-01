@@ -22,12 +22,15 @@ type Store struct {
 }
 
 var (
-	validName = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,47}$`)
-	validID   = regexp.MustCompile(`^km-[0-9a-f]{32}$`)
+	ErrReserved = errors.New("run name already reserved")
+	validName   = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,47}$`)
+	validID     = regexp.MustCompile(`^km-[0-9a-f]{32}$`)
 )
 
+func ValidName(name string) bool { return validName.MatchString(name) }
+
 func (s Store) path(name string) (string, error) {
-	if !validName.MatchString(name) {
+	if !ValidName(name) {
 		return "", errors.New("use a run name of 1–48 lowercase letters, digits, hyphens or underscores, starting with a letter or digit")
 	}
 	return filepath.Join(s.Dir, name+".json"), nil
@@ -67,7 +70,7 @@ func (s Store) Reserve(name, host string) (Record, error) {
 	// A hard link publishes atomically without replacing a concurrent reservation.
 	if err := os.Link(file.Name(), path); err != nil {
 		if errors.Is(err, os.ErrExist) {
-			return Record{}, fmt.Errorf("run %q already reserved, use kitemux session inspect %s", name, name)
+			return Record{}, fmt.Errorf("%w, use kitemux session inspect %s", ErrReserved, name)
 		}
 		return Record{}, err
 	}
