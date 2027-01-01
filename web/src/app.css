@@ -76,6 +76,21 @@ dd { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
 code { font: 15px ui-monospace, monospace; }
 .empty { padding: 24px 0 46px; text-align: center; }
 .empty img { display: block; max-width: 100%; margin: auto; }
+.empty > code { display: inline-block; background: #f0f4fb; border-radius: 7px; padding: 8px 12px; margin-top: 14px; font-size: 13px; overflow-wrap: anywhere; }
+.primary { color: #fff; background: #235dcc; border-color: #2154b2; min-height: 44px; }
+.primary:hover { background: #1a4cab; }
+.unlock { margin-top: 12px; }
+.unlock div { display: flex; margin-top: 18px; max-width: 500px; gap: 9px; }
+.unlock input { padding: 10px 12px; font-size: 16px; border: 1px solid #bfcee4; flex: 1; min-width: 0; border-radius: 9px; }
+.unlock p[role=alert] { color: #ad3c25; margin-top: 12px; }
+.runs { list-style: none; padding: 0; margin: 12px 0 0; }
+.runs li { display: flex; align-items: center; gap: 14px; border-top: 1px solid #e5eaf2; padding-top: 18px; }
+.runs li + li { margin-top: 18px; }
+.runs li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.runs strong { font-size: 17px; }
+.runs p { font-size: 14px; }
+.run-icon { display: grid; place-items: center; background: #edf3ff; color: #275ebd; border-radius: 12px; height: 44px; width: 44px; }
+.run-icon svg { width: 23px; height: 23px; }
 
 @media (max-width: 600px) {
   .container { width: calc(100% - 28px); }
@@ -87,4 +102,6 @@ code { font: 15px ui-monospace, monospace; }
   .empty { padding: 18px 4px; }
   .empty img { width: 174px; height: auto; }
   .empty p { font-size: 14px; }
+  .runs li { gap: 10px; flex-wrap: wrap; }
+  .runs button { flex-basis: 100%; justify-content: center; margin-top: 4px; }
 }

@@ -51,5 +51,5 @@ export function useHealth() {
     setRevision(value => value + 1)
   }
 
-  return { health, refresh }
+  return { health, refresh, revision }
 }

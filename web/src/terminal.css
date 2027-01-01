@@ -1,0 +1,97 @@
+.terminal-panel {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #0e192c;
+  color: #f1f6ff;
+  color-scheme: dark;
+  --pad: clamp(12px, 2.4vw, 30px);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+.terminal-bar, .terminal-message, .toolbox, .keys {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.terminal-bar, .terminal-message, .toolbox {
+  background: #14223b;
+  padding: 12px var(--pad);
+  border-bottom: 1px solid #293b57;
+}
+.terminal-title { flex: 1; min-width: 0; }
+.terminal-title h1, .terminal-title span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.terminal-title h1 { font-size: 17px; letter-spacing: -.02em; }
+.terminal-title span, .toolbox span { color: #a9bbd6; font-size: 13px; }
+.terminal-state { font-size: 13px; color: #ffd894; display: flex; align-items: center; gap: 6px; }
+.terminal-state::before { content: ''; width: 7px; height: 7px; background: currentColor; border-radius: 50%; }
+.terminal-state[data-live=true] { color: #73e1b4; }
+.terminal-panel button {
+  color: #e5edff;
+  background: #213454;
+  border-color: #405373;
+  min-height: 44px;
+  justify-content: center;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.terminal-panel button:hover { background: #2c446c; }
+.terminal-panel button:active { background: #39588a; }
+.terminal-body { flex: 1; min-height: 0; padding: 14px var(--pad); }
+.terminal-body .xterm { height: 100%; }
+.terminal-body .xterm-helper-textarea { font-size: 16px !important; }
+.terminal-body .xterm-viewport { overscroll-behavior: contain; }
+.terminal-message, .toolbox {
+  border-top: 1px solid #293b57;
+  border-bottom: 0;
+  justify-content: space-between;
+}
+.terminal-message p { color: #c5d4e8; font-size: 14px; }
+.terminal-message button { background: #245acd; border-color: #4a79d8; }
+.keys { gap: 6px; }
+.keys button { font: 14px ui-monospace, monospace; min-width: 44px; padding: 7px 12px; }
+.keys button:nth-child(n+4):nth-child(-n+7) { font: 20px system-ui, sans-serif; }
+.keys button:last-child { color: #dbeaff; background: #254b79; border-color: #416ca0; }
+.terminal-panel .keyboard { display: none; }
+.keyboard svg { width: 23px; height: 23px; }
+@media (max-width: 900px), (pointer: coarse) {
+  .toolbox span { display: none; }
+  .toolbox, .keys { gap: 4px; }
+  .toolbox { padding: 7px 6px; }
+  .terminal-panel .keyboard { display: flex; padding: 0; flex: 0 0 44px; }
+  .keys { flex: 1; }
+  .keys button { padding: 4px; min-width: 0; flex: 1; font-size: 13px; }
+  .keys button:nth-child(3), .keys button:last-child { flex: 1.6; }
+}
+@media (max-width: 600px) {
+  .terminal-bar { gap: 9px; padding: 8px 11px; }
+  .terminal-title h1 { font-size: 16px; }
+  .terminal-state { font-size: 12px; }
+  .terminal-bar button { padding: 6px 10px; font-size: 14px; }
+  .terminal-body { padding: 8px; }
+  .terminal-message { padding: 9px; }
+  .keys button { padding: 3px 0; font-size: 12px; }
+}
+@media (max-width: 420px) {
+  .terminal-bar img { display: none; }
+  .keys button:nth-child(3), .keys button:last-child { flex: 1.45; }
+}
+@media (max-width: 360px) {
+  .toolbox { gap: 3px; padding-inline: 3px; }
+  .keys { gap: 2px; }
+  .keys button:nth-child(3), .keys button:last-child { flex: 1.6; }
+}
+@media (max-height: 400px) {
+  .terminal-bar { padding-block: 3px; }
+  .terminal-title span { display: none; }
+  .toolbox { padding-block: 3px; }
+  .terminal-body { padding-block: 4px; }
+}

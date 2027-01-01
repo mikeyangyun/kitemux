@@ -1,8 +1,21 @@
+import { lazy, Suspense, useState } from 'react'
+import { Sessions, type Run } from './Sessions'
 import { useHealth } from './useHealth'
 
+const Terminal = lazy(() => import('./Terminal'))
+
 export function App() {
-  const { health, refresh } = useHealth()
+  const { health, refresh, revision } = useHealth()
+  const [selected, select] = useState<Run>()
   const checking = health.status === 'Checking'
+
+  if (selected) {
+    return (
+      <Suspense fallback={<main className="container" role="status">Loading terminal…</main>}>
+        <Terminal run={selected} onBack={() => { select(undefined); refresh() }} />
+      </Suspense>
+    )
+  }
 
   return (
     <>
@@ -27,6 +40,7 @@ export function App() {
             {checking ? 'Checking…' : 'Refresh'}
           </button>
         </div>
+        <Sessions onOpen={select} revision={revision} />
         <section aria-labelledby="server">
           <div className="bar">
             <h2 id="server">Local server</h2>
@@ -40,14 +54,6 @@ export function App() {
             <div><dt>Response time</dt><dd>{health.status === 'Online' ? health.elapsed + ' ms' : '—'}</dd></div>
             <div><dt>Last checked</dt><dd>{checking ? '—' : health.checkedAt.toLocaleTimeString()}</dd></div>
           </dl>
-        </section>
-        <section aria-labelledby="sessions">
-          <h2 id="sessions">Sessions</h2>
-          <div className="empty">
-            <img src="/flight.svg" alt="" width="220" height="118" />
-            <h3>No sessions yet</h3>
-            <p>Remote session management is in development.</p>
-          </div>
         </section>
       </main>
     </>
