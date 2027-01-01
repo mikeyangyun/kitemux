@@ -57,7 +57,10 @@ func (w *Workspace) Probe(ctx context.Context, alias string) error {
 
 // A preflight failure leaves the name reusable. Once reserved, the immutable
 // record and the workspace binding must both be durable before the SSH start.
-func (w *Workspace) Create(ctx context.Context, name, alias, dir string) (Run, error) {
+func (w *Workspace) Create(ctx context.Context, name, alias, dir string, kind session.Kind) (Run, error) {
+	if kind != session.Shell && kind != session.Codex {
+		return Run{}, ErrInvalid
+	}
 	if !session.ValidName(name) || len(dir) > 4096 || remote.ValidateTarget(alias, dir) != nil {
 		return Run{}, ErrInvalid
 	}
@@ -71,13 +74,13 @@ func (w *Workspace) Create(ctx context.Context, name, alias, dir string) (Run, e
 	if exists {
 		return Run{}, session.ErrReserved
 	}
-	if err := w.ssh.Probe(ctx, alias, dir, session.Shell); err != nil {
+	if err := w.ssh.Probe(ctx, alias, dir, kind); err != nil {
 		return Run{}, err
 	}
 	if err := ctx.Err(); err != nil {
 		return Run{}, err
 	}
-	b, err := w.reserve(name, h, dir)
+	b, err := w.reserve(name, h, dir, kind)
 	if err != nil {
 		return b.Run, err
 	}
@@ -85,13 +88,13 @@ func (w *Workspace) Create(ctx context.Context, name, alias, dir string) (Run, e
 	return w.finish(b, err, "ready")
 }
 
-func (w *Workspace) reserve(name string, h Host, dir string) (binding, error) {
+func (w *Workspace) reserve(name string, h Host, dir string, kind session.Kind) (binding, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.data.Hosts[h.Alias] != h {
 		return binding{}, ErrConflict
 	}
-	r, err := w.store.Reserve(name, h.Alias, session.Shell)
+	r, err := w.store.Reserve(name, h.Alias, kind)
 	if err != nil {
 		return binding{}, err
 	}

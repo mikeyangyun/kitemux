@@ -42,7 +42,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	flags := flag.NewFlagSet("kitemux serve", flag.ContinueOnError)
 	port := flags.Int("port", 8787, "HTTP port on 127.0.0.1")
-	manage := flags.Bool("manage", false, "allow the unlocked browser to manage SSH hosts and shell sessions")
+	manage := flags.Bool("manage", false, "allow the unlocked browser to manage hosts, shells and Codex sessions")
 	allowed := make(map[string]session.Record)
 	flags.Func("session", "allow an existing run in the browser (repeatable)", func(name string) error {
 		store, err := sessionStore()

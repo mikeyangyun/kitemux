@@ -28,7 +28,7 @@ func managementError(w http.ResponseWriter, err error, reserved bool) {
 	status, message := 500, "Could not save the workspace. Refresh before taking further action."
 	switch {
 	case errors.Is(err, workspace.ErrInvalid):
-		status, message = 400, "Check the host alias, session name and absolute directory."
+		status, message = 400, "Check the host alias, session type, name and absolute directory."
 	case errors.Is(err, workspace.ErrNotFound):
 		status, message = 404, "This host or session is not in the workspace. Refresh the list."
 	case errors.Is(err, session.ErrReserved):
@@ -39,6 +39,8 @@ func managementError(w http.ResponseWriter, err error, reserved bool) {
 		status, message = 422, "The remote directory is missing or inaccessible. Check the path and permissions."
 	case errors.Is(err, remote.ErrTmux):
 		status, message = 422, "tmux is unavailable. Check the execution host’s non-interactive SSH PATH."
+	case errors.Is(err, remote.ErrCodex):
+		status, message = 422, "Codex CLI is unavailable. Install it on this host and check that codex --version works over SSH."
 	case errors.Is(err, remote.ErrMissing):
 		status, message = 410, "The original tmux session was not found. No replacement was created."
 	case errors.Is(err, remote.ErrUnavailable):
@@ -127,10 +129,16 @@ func (c *Console) removeHost(w http.ResponseWriter, r *http.Request, _ struct{})
 	w.WriteHeader(http.StatusNoContent)
 }
 
-type startRequest struct{ Name, Host, Directory string }
+type startRequest struct {
+	Name, Host, Directory string
+	Kind                  session.Kind
+}
 
 func (c *Console) startRun(w http.ResponseWriter, r *http.Request, req startRequest) {
-	run, err := c.workspace.Create(r.Context(), req.Name, req.Host, req.Directory)
+	if req.Kind == "" {
+		req.Kind = session.Shell // Older clients only create shells.
+	}
+	run, err := c.workspace.Create(r.Context(), req.Name, req.Host, req.Directory, req.Kind)
 	if err != nil {
 		managementError(w, err, run.Name != "")
 		return

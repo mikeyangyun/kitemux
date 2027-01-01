@@ -12,11 +12,15 @@ import (
 type fakeSSH struct {
 	probe, op        error
 	starts           int
+	probed           session.Kind
 	target           session.Record
 	entered, release chan struct{}
 }
 
-func (f *fakeSSH) Probe(context.Context, string, string, session.Kind) error { return f.probe }
+func (f *fakeSSH) Probe(_ context.Context, _, _ string, kind session.Kind) error {
+	f.probed = kind
+	return f.probe
+}
 func (f *fakeSSH) Start(_ context.Context, r session.Record, _ string) error {
 	f.starts++
 	f.target = r
@@ -51,7 +55,7 @@ func TestRunRecoveryAndStop(t *testing.T) {
 	if err := w.SaveHost(Host{Alias: "studio"}, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.Create(ctx, "run", "studio", "/bad"); !errors.Is(err, remote.ErrDirectory) {
+	if _, err := w.Create(ctx, "run", "studio", "/bad", session.Shell); !errors.Is(err, remote.ErrDirectory) {
 		t.Fatal(err)
 	}
 	if len(w.Runs()) != 0 {
@@ -59,8 +63,8 @@ func TestRunRecoveryAndStop(t *testing.T) {
 	}
 	ssh.probe = nil
 	ssh.op = remote.ErrUnavailable
-	run, err := w.Create(ctx, "run", "studio", "/my work")
-	if err == nil || run.Status != "unknown" {
+	run, err := w.Create(ctx, "run", "studio", "/my work", session.Codex)
+	if err == nil || run.Status != "unknown" || run.Kind != session.Codex || ssh.probed != session.Codex || ssh.target.Kind != session.Codex {
 		t.Fatalf("%+v %v", run, err)
 	}
 	original := ssh.target
@@ -68,7 +72,7 @@ func TestRunRecoveryAndStop(t *testing.T) {
 		t.Fatal(err)
 	}
 	w = testWorkspace(t, store, ssh)
-	if _, err := w.Create(ctx, "run", "studio", ""); !errors.Is(err, session.ErrReserved) || ssh.starts != 1 {
+	if _, err := w.Create(ctx, "run", "studio", "", session.Shell); !errors.Is(err, session.ErrReserved) || ssh.starts != 1 {
 		t.Fatal("duplicate start")
 	}
 	if err := w.RemoveHost("studio"); !errors.Is(err, ErrConflict) {
@@ -92,7 +96,7 @@ func TestRunRecoveryAndStop(t *testing.T) {
 	if err != nil || run.Status != "stopped" || ssh.target != original {
 		t.Fatalf("%+v %v", run, err)
 	}
-	if _, ok := w.Attachment("run"); ok {
+	if _, ok := w.Attachment("run"); ok || ssh.starts != 1 {
 		t.Fatal("reattached to stopped run")
 	}
 	if err := w.RemoveHost("studio"); err != nil {
@@ -115,7 +119,7 @@ func TestStartInFlight(t *testing.T) {
 		t.Fatal(err)
 	}
 	done := make(chan error, 1)
-	go func() { _, err := w.Create(ctx, "work", "studio", ""); done <- err }()
+	go func() { _, err := w.Create(ctx, "work", "studio", "", session.Shell); done <- err }()
 	select {
 	case <-ssh.entered:
 	case err := <-done:
@@ -124,7 +128,7 @@ func TestStartInFlight(t *testing.T) {
 	if w.Runs()[0].Status != "starting" {
 		t.Error("missing starting state")
 	}
-	if _, err := w.Create(ctx, "work", "studio", ""); !errors.Is(err, session.ErrReserved) {
+	if _, err := w.Create(ctx, "work", "studio", "", session.Codex); !errors.Is(err, session.ErrReserved) {
 		t.Error("duplicate request")
 	}
 	if _, err := w.Stop(ctx, "work"); !errors.Is(err, ErrConflict) {

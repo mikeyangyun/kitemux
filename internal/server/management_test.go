@@ -138,7 +138,7 @@ func TestManagedHostAndSession(t *testing.T) {
 	if err := json.Unmarshal([]byte(listed), &runs); err != nil {
 		t.Fatal(err)
 	}
-	if len(runs) != 1 || runs[0].Name != "demo" || runs[0].Directory != "/project space" || runs[0].Status != "ready" {
+	if len(runs) != 1 || runs[0].Name != "demo" || runs[0].Kind != session.Shell || runs[0].Directory != "/project space" || runs[0].Status != "ready" {
 		t.Fatal("expected only the browser-created run and its requested directory")
 	}
 	if strings.Contains(created+listed, record.ID) {
@@ -150,4 +150,44 @@ func TestManagedHostAndSession(t *testing.T) {
 	request("POST", "/api/sessions/demo/stop", `{"confirm":"demo"}`, 200)
 	request("GET", "/api/sessions/demo/terminal?cols=80&rows=24", "", 404)
 	request("DELETE", "/api/hosts/studio", "{}", 204)
+}
+
+func TestCodexCreation(t *testing.T) {
+	c, store := managementFixture(t)
+	post := func(body string, status int) string {
+		t.Helper()
+		got := managementRequest(c, "POST", "/api/sessions", body, localOrigin, true)
+		if got.Code != status || strings.Contains(got.Body.String(), "private-diagnostic") {
+			t.Fatalf("unexpected response: %d %s", got.Code, got.Body.String())
+		}
+		return got.Body.String()
+	}
+	if got := managementRequest(c, "POST", "/api/hosts", `{"alias":"studio"}`, localOrigin, true); got.Code != 201 {
+		t.Fatal(got.Body.String())
+	}
+	const fields = `{"host":"studio","name":"project","directory":"/srv/work",`
+	for _, invalid := range []string{`"kind":"counter"`, `"kind":"codex --help"`, `"kind":"codex","args":[]`, `"command":"codex"`} {
+		post(fields+invalid+"}", 400)
+	}
+	if _, err := os.Stat(os.Getenv("SSH_LOG")); !os.IsNotExist(err) {
+		t.Fatal("invalid session type reached SSH")
+	}
+	const start = fields + `"kind":"codex"}`
+	t.Setenv("SSH_RESULT", "73")
+	if body := post(start, 422); !strings.Contains(body, "codex --version") || strings.Contains(body, "reserved") {
+		t.Fatalf("missing CLI must allow retry: %s", body)
+	}
+	t.Setenv("SSH_RESULT", "0")
+	created := post(start, 201)
+	post(start, 409)
+	record, err := store.Load("project")
+	if err != nil || record.Kind != session.Codex {
+		t.Fatalf("unexpected record: %+v, %v", record, err)
+	}
+	list := managementRequest(c, "GET", "/api/sessions", "", "", true)
+	for _, body := range []string{created, list.Body.String()} {
+		if !strings.Contains(body, `"kind":"codex"`) || strings.Contains(body, record.ID) {
+			t.Fatalf("unexpected run representation: %s", body)
+		}
+	}
 }

@@ -21,7 +21,7 @@ func TestLegacyShellAndConflictingKind(t *testing.T) {
 	if err := w.SaveHost(Host{Alias: "studio"}, false); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := w.Create(t.Context(), "demo", "studio", ""); err != nil {
+	if _, err := w.Create(t.Context(), "demo", "studio", "", session.Shell); err != nil {
 		t.Fatal(err)
 	}
 	if err := w.Close(); err != nil {
