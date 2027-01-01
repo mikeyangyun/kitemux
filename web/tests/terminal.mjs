@@ -54,9 +54,7 @@ async function checkFit(page) {
   })
 }
 
-try {
-  const context = await browser.newContext({ hasTouch: true, isMobile: true })
-  context.setDefaultTimeout(12000)
+async function verifyShared(context) {
   const desktop = await open(context, false)
   await desktop.keyboard.type('unset HISTFILE; KM_PROBE=retained; echo $$ $KM_PROBE >> "$TMUX_TMPDIR/before"')
   await desktop.keyboard.press('Enter')
@@ -103,6 +101,83 @@ try {
   assert.ok(short > 1 && short < tall - 5, `remote rows did not shrink: ${tall} -> ${short}`)
   await mobile.close()
   console.log(`${BROWSER} passed: exclusive writer, same PID and state, touch input, ${tall} -> ${short} rows`)
+}
+
+async function verifyManagement(context) {
+  const { KITEMUX_TEST_HOST: host, KITEMUX_TEST_DIR: directory } = process.env
+  const page = await context.newPage()
+  await page.setViewportSize({ width: 390, height: 750 })
+  const button = name => page.getByRole('button', { name, exact: true })
+  const field = name => page.getByLabel(name, { exact: true })
+  const checkWidth = async () => {
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  }
+  await page.goto(url)
+  await field('Access code').fill(code)
+  await button('Unlock').tap()
+  await button('Hosts').tap()
+  await button('Add host').tap()
+  await field('SSH alias').fill(host)
+  await field('Default directory').fill(root)
+  await checkWidth()
+  await button('Save host').tap()
+  await button('Test connection').tap()
+  await page.getByText('Reachable', { exact: true }).waitFor()
+  await button('Edit').tap()
+  await field('Display name').fill('Studio Mac')
+  await button('Save host').tap()
+  await page.getByText('Studio Mac', { exact: true }).waitFor()
+  await page.reload()
+
+  await button('Sessions').tap()
+  await button('New session').tap()
+  await page.getByRole('combobox', { name: 'Host', exact: true }).selectOption(host)
+  assert.equal(await field('Working directory').inputValue(), root)
+  await field('Session name').fill('managed-1')
+  await field('Working directory').fill(root + '/missing')
+  await button('Create and open').tap()
+  await page.getByRole('alert').waitFor()
+  await field('Working directory').fill(directory)
+  await checkWidth()
+  await button('Create and open').tap()
+
+  async function proof(name, setup = '') {
+    await button('Show keyboard').tap()
+    await page.locator('.xterm-helper-textarea:focus').waitFor({ state: 'attached' })
+    await page.keyboard.type(`${setup}echo "$$ $KM_CHECK $PWD" > "$TMUX_TMPDIR/${name}"`)
+    await button('Enter').tap()
+    const value = await marker(name)
+    await button('Detach').tap()
+    return value
+  }
+  const before = await proof('managed-before', 'unset HISTFILE; KM_CHECK=kept; ')
+  const pid = before.split(' ')[0]
+  assert.match(pid, /^\d+$/)
+  assert.equal(before, `${pid} kept ${directory}\n`)
+  await button('Open terminal').tap()
+  assert.equal(await proof('managed-after'), before)
+  await button('Stop').tap()
+  await button('Stop session').waitFor()
+  await checkWidth()
+  await button('Cancel').tap()
+  await button('Check').tap()
+  await button('Stop').tap()
+  await button('Stop session').tap()
+  await page.getByText('Stopped', { exact: true }).waitFor()
+  assert.equal(await button('Open terminal').count(), 0)
+  await button('Hosts').tap()
+  await button('Remove').tap()
+  await button('Remove host').tap()
+  await page.getByText('No hosts yet').waitFor()
+  await page.close()
+  console.log(`${BROWSER} passed: mobile host setup, directory override, shell continuity and stop`)
+}
+
+try {
+  const context = await browser.newContext({ hasTouch: true, isMobile: true })
+  context.setDefaultTimeout(12000)
+  if (process.argv[2] === 'manage') await verifyManagement(context)
+  else await verifyShared(context)
 } finally {
   await browser.close()
 }
