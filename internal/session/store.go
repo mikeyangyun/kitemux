@@ -71,6 +71,15 @@ func (s Store) Reserve(name, host string) (Record, error) {
 		}
 		return Record{}, err
 	}
+	// Persist the new directory entry before allowing a remote start.
+	dir, err := os.Open(s.Dir)
+	if err != nil {
+		return Record{}, err
+	}
+	defer dir.Close()
+	if err := dir.Sync(); err != nil {
+		return Record{}, fmt.Errorf("sync run reservation: %w", err)
+	}
 	return record, nil
 }
 

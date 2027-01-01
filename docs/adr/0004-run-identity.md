@@ -13,8 +13,8 @@ one immutable mapping today.
 
 The caller supplies a one-use run name. Before contacting the host, reserve that
 name locally and map it to an SSH alias and a random 128-bit remote ID. Write a private
-JSON file and publish it with an exclusive hard link in the same directory. Only the
-caller that creates the link can send the start. A failed or interrupted operation
+JSON file, sync it, publish it with an exclusive hard link and sync the containing
+directory. Only the caller that creates the link can send the start. A failed or interrupted operation
 retains the mapping. Inspect, attach and stop always read the saved identity.
 
 ## Consequences
