@@ -1,0 +1,88 @@
+.workspace { padding-block: 20px; }
+.workspace button, .editor button { min-height: 44px; justify-content: center; touch-action: manipulation; }
+.workspace-toolbar, .workspace nav, .managed-row, .row-actions, .form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workspace-toolbar { justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.workspace nav { padding: 4px; border-radius: 13px; background: #f0f4fa; gap: 4px; }
+.workspace nav button { color: #576c88; background: transparent; box-shadow: none; border: 0; font-weight: 600; }
+.workspace nav button[aria-pressed=true] { color: #1c52b6; background: white; box-shadow: 0 1px 4px #162c511c; }
+.workspace nav span { min-width: 21px; line-height: 21px; border-radius: 12px; font-size: 12px; background: #dfe9fb; color: #385993; }
+.workspace [role=alert] { padding: 12px; border-radius: 10px; background: #fff1eb; color: #973b24; }
+.managed-list { list-style: none; padding: 0; margin: 17px 0 0; }
+.managed-list .empty { border-top: 1px solid #e0e8f3; padding-bottom: 30px; }
+.managed-row { padding: 22px 0; border-top: 1px solid #e0e8f3; gap: 15px; }
+.managed-row:last-child { padding-bottom: 4px; }
+.managed-row .run-icon { flex-shrink: 0; }
+.item-details { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.item-details strong { font-size: 17px; letter-spacing: -.02em; }
+.item-details p { font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
+.item-details .status { display: inline-flex; margin-left: 10px; font-size: 12px; vertical-align: 1px; }
+.row-actions { flex-wrap: wrap; gap: 8px; }
+.row-actions button { padding-inline: 12px; font-size: 14px; }
+.danger { color: #ad371e; }
+.danger:hover { background: #fff1eb; }
+.destructive { background: #b23822; color: white; border-color: #ac301c; }
+.destructive:hover { background: #952d19; }
+body:has(.editor[open]) { overflow: hidden; }
+.editor {
+  width: min(460px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  color: inherit;
+  padding: 26px;
+  border-radius: 18px;
+  box-shadow: 0 22px 72px #10254533;
+}
+.editor::backdrop { background: #0b214b66; }
+.editor h2 { font-size: 22px; letter-spacing: -.03em; }
+.editor fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.editor fieldset > p { margin-top: 12px; overflow-wrap: anywhere; }
+.editor label { display: grid; gap: 7px; font-size: 14px; font-weight: 600; margin-top: 18px; }
+.editor input, .editor select {
+  background: white;
+  color: #172e51;
+  font: 400 16px/1.35 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  border: 1px solid #b9c9e0;
+  border-radius: 9px;
+  padding: 11px;
+  min-width: 0;
+  width: 100%;
+  min-height: 46px;
+}
+.editor input:read-only { background: #edf2fa; }
+.editor small { display: block; color: #586e8a; font-size: 13px; line-height: 1.4; margin-top: 7px; }
+.editor [role=alert] { margin-top: 14px; }
+.form-actions { justify-content: flex-end; margin-top: 26px; }
+@media (max-width: 760px) {
+  .workspace-toolbar > *, .workspace nav button, .row-actions button { flex: 1; }
+  .workspace-toolbar > button { flex-basis: 100%; }
+  .workspace nav button { padding-inline: 8px; }
+  .managed-row { flex-wrap: wrap; gap: 12px; }
+  .row-actions { flex-basis: 100%; }
+  .row-actions button { flex: 1 0 auto; padding-inline: 10px; }
+}
+@media (max-width: 520px) {
+  .workspace { padding-inline: 14px; padding-block: 14px 18px; }
+  .workspace nav button { gap: 6px; padding-inline: 3px; font-size: 14px; }
+  .workspace nav { flex-basis: 100%; }
+  .item-details .status { margin-left: 6px; }
+  .row-actions { gap: 6px; }
+  .row-actions button { font-size: 14px; padding-inline: 8px; }
+  .editor {
+    width: 100%; margin: auto 0 0;
+    max-height: calc(100dvh - max(16px, env(safe-area-inset-top)));
+    padding: 22px 18px max(20px, env(safe-area-inset-bottom));
+    border-radius: 20px 20px 0 0;
+  }
+  .form-actions button { flex: 1 0 auto; }
+}
+@media (max-width: 360px) {
+  .workspace nav svg { display: none; }
+  .row-actions button:first-child { flex-basis: 100%; }
+}

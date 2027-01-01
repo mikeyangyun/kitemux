@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import { Workspace } from './Workspace'
+import type { Host, ManagedRun } from './workspaceApi'
 
 export type Run = { name: string; host: string }
 type Props = { onOpen: (run: Run) => void; revision: number }
 
-function Unlock({ onSuccess }: { onSuccess: () => void }) {
+function Unlock({ onSuccess, management }: { onSuccess: () => void; management: boolean }) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
 
@@ -31,7 +33,7 @@ function Unlock({ onSuccess }: { onSuccess: () => void }) {
 
   return (
     <form className="unlock" onSubmit={submit}>
-      <p>Enter the access code printed by <code>kitemux serve</code> to open your terminals.</p>
+      <p>Enter the access code printed by <code>kitemux serve</code> to {management ? 'manage hosts and shell sessions' : 'open your terminals'}.</p>
       <div>
         <input type="password" name="code" aria-label="Access code" placeholder="Access code"
           required maxLength={128} autoComplete="off" autoCapitalize="none" spellCheck={false} />
@@ -43,7 +45,7 @@ function Unlock({ onSuccess }: { onSuccess: () => void }) {
 }
 
 export function Sessions({ onOpen, revision }: Props) {
-  const [state, setState] = useState<Run[] | 'loading' | 'locked' | 'failed'>('loading')
+  const [state, setState] = useState<Run[] | { hosts: Host[]; runs: ManagedRun[] } | 'loading' | 'locked' | 'admin' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
@@ -53,13 +55,22 @@ export function Sessions({ onOpen, revision }: Props) {
     async function load() {
       try {
         const response = await fetch('/api/sessions', { signal: controller.signal, cache: 'no-store' })
+        const management = response.headers.get('X-KiteMux-Mode') === 'manage'
         if (response.status === 401) {
-          if (active) setState('locked')
+          if (active) setState(management ? 'admin' : 'locked')
           return
         }
         if (!response.ok) throw new Error()
-        const runs: Run[] = await response.json()
+        const runs = await response.json()
         if (!Array.isArray(runs)) throw new Error()
+        if (management) {
+          const result = await fetch('/api/hosts', { signal: controller.signal, cache: 'no-store' })
+          if (!result.ok) throw new Error()
+          const hosts = await result.json()
+          if (!Array.isArray(hosts)) throw new Error()
+          if (active) setState({ hosts, runs })
+          return
+        }
         if (active) setState(runs)
       } catch {
         if (active) setState('failed')
@@ -71,18 +82,24 @@ export function Sessions({ onOpen, revision }: Props) {
     return () => { active = false; controller.abort(); window.clearTimeout(timer) }
   }, [revision, attempt])
 
+  const reload = () => setAttempt(n => n + 1)
+  if (typeof state === 'object' && !Array.isArray(state)) {
+    return <Workspace hosts={state.hosts} runs={state.runs} reload={reload} open={onOpen} />
+  }
+
   return (
     <section aria-labelledby="sessions">
-      <h2 id="sessions">Sessions</h2>
+      <h2 id="sessions">{state === 'admin' ? 'Manage workspace' : 'Sessions'}</h2>
       {state === 'loading' && <p role="status">Loading sessions…</p>}
       {state === 'failed' && <p role="alert">Could not load sessions. Refresh to try again.</p>}
-      {state === 'locked' && <Unlock onSuccess={() => setAttempt(n => n + 1)} />}
+      {(state === 'locked' || state === 'admin') && <Unlock management={state === 'admin'} onSuccess={reload} />}
       {Array.isArray(state) && (state.length === 0 ? (
         <div className="empty">
           <img src="/flight.svg" alt="" width="220" height="118" />
           <h3>No shared sessions</h3>
-          <p>To share an existing run, start the server with its name.</p>
-          <code>kitemux serve --session NAME</code>
+          <p>Start the server in management mode to add hosts and create sessions.</p>
+          <code>kitemux serve --manage</code>
+          <p>To share one existing session, use <code>--session NAME</code> instead.</p>
         </div>
       ) : (
         <ul className="runs">
