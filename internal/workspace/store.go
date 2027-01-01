@@ -60,6 +60,7 @@ type index struct {
 }
 
 type Workspace struct {
+	ssh   runtime
 	mu    sync.Mutex
 	data  index
 	busy  map[string]string
@@ -83,7 +84,7 @@ func Open(store session.Store) (*Workspace, error) {
 		lock.Close()
 		return nil, fmt.Errorf("cannot lock workspace, check for another management server: %w", err)
 	}
-	w := &Workspace{lock: lock, store: store, path: filepath.Join(root, "workspace.json"), busy: make(map[string]string)}
+	w := &Workspace{ssh: remote.Manager{}, lock: lock, store: store, path: filepath.Join(root, "workspace.json"), busy: make(map[string]string)}
 	if err := w.load(); err != nil {
 		w.Close()
 		return nil, err
