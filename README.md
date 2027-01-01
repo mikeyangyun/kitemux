@@ -3,8 +3,8 @@
 🪁 KiteMux is an open-source, self-hosted console for running and monitoring AI coding agents
 across your own machines. The roadmap starts with Codex CLI, followed by Claude Code and Gemini CLI.
 
-**Current status** — The Go server and responsive React console run locally. The overview checks the
-API and shows the latest response time. Remote hosts, terminal sessions and agent control are planned.
+**Current status** — Use the CLI to run and reconnect to tmux sessions over SSH. The local
+web console shows API health. Browser terminals and agent control are planned.
 
 ## Run locally
 
@@ -31,6 +31,31 @@ a session, using an optional absolute working directory.
 ```
 
 The command prints the remote host, user, directory and tmux version. It never installs tools.
+
+## Start and reconnect
+
+In a terminal, replace `studio` with your trusted alias and use a fresh name for each run.
+
+```sh
+./bin/kitemux session start --counter studio demo-1
+./bin/kitemux session attach demo-1
+```
+
+Press **Ctrl-b**, release both keys, then press **d**. Close the terminal if you like.
+From the same controller account, return to the repository and run the following.
+
+```sh
+./bin/kitemux session inspect demo-1
+./bin/kitemux session attach demo-1
+```
+
+Check that the latest line has the original startup time and PID with a higher count.
+Detach again. Use `./bin/kitemux session stop demo-1` only when you want to end that
+tmux session. Omit `--counter` to start a regular shell. Both modes support `--dir`.
+
+Run names remain reserved, including after stop or a lost SSH reply. Inspect the
+original run before taking further action. See the [session guide](docs/sessions.md)
+for recovery, storage and test instructions.
 
 ## Develop
 
@@ -60,6 +85,7 @@ tag. The executable runs without Node.js or a separate web server.
 | --- | --- |
 | [cmd/kitemux](cmd/kitemux) | CLI, listener and graceful shutdown |
 | [internal/remote](internal/remote) | OpenSSH operations on execution hosts |
+| [internal/session](internal/session) | Controller-side run identities and duplicate protection |
 | [internal/server](internal/server) | HTTP routes and API tests |
 | [web/src](web/src) | React console and server health state |
 | [web/public](web/public) | Icons and the web app manifest |

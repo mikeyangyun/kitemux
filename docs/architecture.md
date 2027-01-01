@@ -1,26 +1,55 @@
 # KiteMux architecture
 
-The first build has one Go process. In development, Vite serves the frontend and proxies
-API calls to that process. In a release build, Go serves both from one origin.
+One Go executable has two entry points. `serve` runs the local HTTP server.
+`session` runs a CLI operation independently of that server. In development Vite
+proxies API calls. In a release build Go serves both the console and API from one origin.
 
 ```mermaid
 flowchart LR
   Browser["Browser / installed web app"] -->|HTTP| Server["KiteMux · Go"]
   Server --> Health["GET /api/health"]
   Server --> Web["Embedded React build"]
-  Server -.-> Sessions["Session management"]
-  Sessions -.-> Runtime["SSH + tmux"]
-  Runtime -.-> Host["Execution host · Codex CLI"]
+  CLI["KiteMux CLI"] --> Store["Local run records"]
+  CLI --> Runtime["OpenSSH client"]
+  Runtime -->|SSH| Host["Execution host · isolated tmux"]
+  Host --> Process["Shell or continuity counter"]
+  Server -.-> Bridge["Authorized terminal bridge"]
+  Bridge -.-> Runtime
+  Host -.-> Codex["Codex CLI"]
 ```
 
 Solid lines show the current build. Dashed lines show the next development stage.
 The health endpoint reports only that the local API is responding.
 
-## Next integration
+## Session lifecycle
 
-Start with an SSH host alias and an isolated tmux session that runs a counter. The first
-acceptance test should disconnect the controller, reconnect it and verify the same running
-process by its startup marker and advancing counter. Then connect a browser terminal and Codex CLI.
+Each command uses a fresh OpenSSH client. The [session guide](sessions.md) describes
+the commands and recovery procedure. [ADR 0003](adr/0003-ssh-tmux-runtime.md) explains
+the host boundary and [ADR 0004](adr/0004-run-identity.md) covers duplicate protection.
+
+```mermaid
+sequenceDiagram
+  participant CLI as Controller CLI
+  participant Store as Local records
+  participant Host as SSH and tmux
+  CLI->>Store: Reserve name and random ID
+  Store-->>CLI: Exclusive reservation succeeded
+  CLI->>Host: Start detached session on a dedicated socket
+  Host-->>CLI: Session and pane metadata
+  CLI->>Store: Load the same name
+  CLI->>Host: Attach to exact ID over SSH with a PTY
+  CLI--xHost: Detach or lose connection
+  Note over Host: Work continues in the tmux pane
+  CLI->>Store: Load the same name after restart
+  CLI->>Host: Inspect or reattach to the original ID
+```
+
+Only a start can issue `new-session`. All other operations first check the exact name
+on the saved socket. A failed start or lost acknowledgement retains the reservation.
+Inspection observes pane metadata without capturing terminal contents. Stop targets
+one session. SSH itself handles terminal input, output and window size during attachment.
+
+## Planned extensions
 
 Keep these responsibilities separate as they acquire real implementations.
 
@@ -39,7 +68,7 @@ code can establish that an external action succeeded.
 
 ## Access boundary
 
-The starter listens on loopback and has no session-control endpoints. Add authentication,
+The HTTP server listens on loopback and has no session-control endpoints. Add authentication,
 origin checks and per-session authorization before enabling remote control. A private network
 such as Tailscale can later provide access to the web console independently of SSH between
 the controller and execution hosts. A tunnel provider is optional.

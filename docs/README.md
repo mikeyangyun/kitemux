@@ -2,6 +2,8 @@
 
 Read the [architecture overview](architecture.md) for the current components and their
 boundaries. See [local development](../README.md#develop) for build and test commands.
+The [SSH session guide](sessions.md) covers prerequisites, commands, recovery and
+continuity checks.
 
 ## Architecture decision records
 
