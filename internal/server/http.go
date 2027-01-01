@@ -4,11 +4,14 @@ package server
 import (
 	"io"
 	"net/http"
+
+	"github.com/mikeyangyun/kitemux/web"
 )
 
 func NewHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health)
+	mux.Handle("GET /", web.Handler())
 	return mux
 }
 
