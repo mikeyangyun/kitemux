@@ -13,8 +13,10 @@ flowchart LR
   CLI --> Runtime["OpenSSH client"]
   Runtime -->|SSH| Host["Execution host · isolated tmux"]
   Host --> Process["Shell or continuity counter"]
-  Server -.-> Bridge["Authorized terminal bridge"]
-  Bridge -.-> Runtime
+  Server -->|Load selected records| Store
+  Browser -->|WebSocket| Bridge["Go · authorized terminal bridge"]
+  Server -->|Authorize selected run| Bridge
+  Bridge -->|Local PTY| Runtime
   Host -.-> Codex["Codex CLI"]
 ```
 
@@ -49,6 +51,44 @@ on the saved socket. A failed start or lost acknowledgement retains the reservat
 Inspection observes pane metadata without capturing terminal contents. Stop targets
 one session. SSH itself handles terminal input, output and window size during attachment.
 
+## Browser attachments
+
+The [browser terminal](browser-terminal.md) uses xterm.js, a WebSocket on the same
+origin and a PTY for a single OpenSSH client. The controller reads the selected records
+once at startup. [ADR 0005](adr/0005-browser-terminal.md) describes the trust model,
+writer ownership and mobile interaction.
+
+```mermaid
+sequenceDiagram
+  participant UI as Browser
+  participant Go as Console
+  participant SSH as Local PTY and SSH
+  participant Host as Remote tmux
+  UI->>Go: POST /api/login with access code
+  Go-->>UI: Session cookie
+  UI->>Go: GET /api/sessions
+  Go-->>UI: Shared names and aliases
+  UI->>Go: WebSocket with name and initial size
+  Go->>Go: Verify host, origin, cookie and run, claim writer
+  Go->>SSH: Open PTY at requested size
+  SSH->>Host: Attach to the saved socket and exact session
+  UI->>Go: Input bytes or resize messages
+  Go->>SSH: PTY input and window size
+  SSH-->>Go: PTY output
+  Go-->>UI: Terminal bytes
+  UI--xGo: Detach or lose connection
+  Go->>SSH: Close PTY and reap the SSH client
+  Go->>Go: Release writer
+  Note over Host: Original shell keeps running
+```
+
+Binary frames carry terminal bytes. A text frame carries one resize object with integer
+`cols` and `rows`. The bridge accepts 2–500 columns and 2–250 rows. Incoming frames
+are limited to 64 KiB, with 128 bytes for resize controls. The server forwards output
+in chunks up to 16 KiB with a ten-second write deadline and pings every twenty seconds.
+The client splits input into 32 KiB chunks and disconnects on a pending input or output
+queue above 2 MiB. It never resends keystrokes across connections.
+
 ## Planned extensions
 
 Keep these responsibilities separate as they acquire real implementations.
@@ -59,8 +99,6 @@ Keep these responsibilities separate as they acquire real implementations.
   Keep creation separate from reattachment. A missing acknowledgement or a timeout leaves the
   outcome unknown until the host can be checked.
 - **Agent adapters** describe how to launch and probe the shell or Codex CLI.
-- **Terminal bridge** connects the browser terminal to an existing run over WebSocket.
-  Closing a browser connection releases only that attachment.
 
 The execution host owns the process. Restarting the controller should leave a remote process
 alone. Rebooting the execution host ends the original process. Neither the UI nor a zero exit
@@ -68,7 +106,7 @@ code can establish that an external action succeeded.
 
 ## Access boundary
 
-The HTTP server listens on loopback and has no session-control endpoints. Add authentication,
-origin checks and per-session authorization before enabling remote control. A private network
-such as Tailscale can later provide access to the web console independently of SSH between
-the controller and execution hosts. A tunnel provider is optional.
+The console listens on IPv4 loopback. Only the CLI starts or stops sessions. The web
+terminal grants interactive shell access for explicitly shared names. The controller
+trusts its local account, local services and SSH configuration. Remote browser access
+requires a separate transport and access review. This release includes no tunnel.

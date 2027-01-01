@@ -3,8 +3,8 @@
 🪁 KiteMux is an open-source, self-hosted console for running and monitoring AI coding agents
 across your own machines. The roadmap starts with Codex CLI, followed by Claude Code and Gemini CLI.
 
-**Current status** — Use the CLI to run and reconnect to tmux sessions over SSH. The local
-web console shows API health. Browser terminals and agent control are planned.
+**Current status** — Start tmux sessions over SSH from the CLI and use the responsive
+web terminal to open, type, detach and reconnect. Agent-specific controls are planned.
 
 ## Run locally
 
@@ -17,8 +17,27 @@ make run
 ```
 
 Open [the console](http://127.0.0.1:8787/). Use **Refresh** to check the API again.
-The server listens on the loopback interface only. It has no authentication yet.
-Keep it on your development machine.
+The server listens on loopback. By default it shares no sessions.
+
+## Open a browser terminal
+
+With the [execution host prerequisites](docs/sessions.md#before-starting) in place, stop
+any existing `make run` on port 8787. Replace `studio` with your trusted SSH alias.
+
+```sh
+make build
+./bin/kitemux session start studio work-1
+./bin/kitemux serve --session work-1
+```
+
+Skip the start command for an existing run. Open [the console](http://127.0.0.1:8787/),
+enter the code printed by `serve`, select **Unlock**, then **Open terminal**.
+Run `echo $$`, close the page, reopen it and connect to the same run. The shell PID
+should match. Select **Detach** to leave it running. Repeat `--session` to share more runs.
+
+Keep the code private. Anyone with it and local access can type into every shared
+terminal. Read the [browser terminal guide](docs/browser-terminal.md) for mobile controls,
+access limits and recovery.
 
 ## Check an execution host
 
@@ -67,6 +86,8 @@ After `make install`, run these commands in separate terminals.
 | `make dev-web` | Start Vite on [port 5173](http://127.0.0.1:5173/) with an `/api` proxy |
 
 The development API leaves the UI to Vite. Stop it before using `make run` on the same port.
+To develop with a shared session, start `go run ./cmd/kitemux serve --session work-1`
+in place of `make dev-api`. Vite proxies both HTTP and WebSocket traffic.
 
 ## Check and build
 
@@ -77,7 +98,8 @@ make check build
 
 `make check` type-checks and builds the frontend, runs Go vet and tests both the API-only and
 embedded builds. `make build` bundles the frontend in a single executable using the `webui` Go build
-tag. The executable runs without Node.js or a separate web server.
+tag. The executable runs without Node.js or a separate web server. See the
+[browser test instructions](docs/browser-terminal.md#automated-verification) for the full SSH path.
 
 ## Project layout
 
@@ -86,8 +108,8 @@ tag. The executable runs without Node.js or a separate web server.
 | [cmd/kitemux](cmd/kitemux) | CLI, listener and graceful shutdown |
 | [internal/remote](internal/remote) | OpenSSH operations on execution hosts |
 | [internal/session](internal/session) | Controller-side run identities and duplicate protection |
-| [internal/server](internal/server) | HTTP routes and API tests |
-| [web/src](web/src) | React console and server health state |
+| [internal/server](internal/server) | HTTP routes, console authorization and WebSocket bridge |
+| [web/src](web/src) | React console, xterm.js terminal and touch controls |
 | [web/public](web/public) | Icons and the web app manifest |
 | [web/embed.go](web/embed.go) | Go adapter for the production web bundle |
 

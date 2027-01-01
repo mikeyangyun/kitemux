@@ -2,6 +2,7 @@
 
 The CLI can run without the HTTP server. Use `make build` for the complete binary
 or `go build -o bin/kitemux ./cmd/kitemux` for the CLI and API alone.
+For a browser attachment, follow the [web terminal guide](browser-terminal.md) after starting a run.
 
 ## Before starting
 

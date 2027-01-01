@@ -4,6 +4,8 @@ Read the [architecture overview](architecture.md) for the current components and
 boundaries. See [local development](../README.md#develop) for build and test commands.
 The [SSH session guide](sessions.md) covers prerequisites, commands, recovery and
 continuity checks.
+The [browser terminal guide](browser-terminal.md) covers access, touch controls,
+reattachment and end-to-end testing.
 
 ## Architecture decision records
 
@@ -13,6 +15,7 @@ continuity checks.
 | [0002](adr/0002-web-first.md) | Accepted | Share one Web + PWA client across desktop and mobile |
 | [0003](adr/0003-ssh-tmux-runtime.md) | Accepted | Keep the workload on the execution host under tmux |
 | [0004](adr/0004-run-identity.md) | Accepted | Reserve a run identity before sending a start |
+| [0005](adr/0005-browser-terminal.md) | Accepted | Attach one browser writer to an explicitly shared run |
 
 ## Keeping the record useful
 
