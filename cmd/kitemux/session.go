@@ -5,13 +5,22 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/mikeyangyun/kitemux/internal/remote"
+	"github.com/mikeyangyun/kitemux/internal/session"
 )
 
-const sessionUsage = `Usage: kitemux session probe [--dir /path] HOST`
+const sessionUsage = `Usage: kitemux session probe [--dir /path] HOST
+       kitemux session start [--dir /path] [--counter] HOST NAME
+       kitemux session inspect NAME
+       kitemux session attach NAME
+       kitemux session stop NAME
 
-func session(ctx context.Context, args []string) error {
+Use a new name for each run. Detach with Ctrl-b then d. Reattach with the same name.`
+
+func runSession(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return errors.New(sessionUsage)
 	}
@@ -19,19 +28,72 @@ func session(ctx context.Context, args []string) error {
 		fmt.Println(sessionUsage)
 		return nil
 	}
-	if args[0] != "probe" {
-		return errors.New(sessionUsage)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
 	}
-	flags := flag.NewFlagSet("kitemux session probe", flag.ContinueOnError)
+	store := session.Store{Dir: filepath.Join(home, ".kitemux", "sessions")}
+	action := args[0]
+	switch action {
+	case "probe", "start":
+		return launch(ctx, store, action, args[1:])
+	case "inspect", "attach", "stop":
+		if len(args) != 2 {
+			return errors.New(sessionUsage)
+		}
+		record, err := store.Load(args[1])
+		if err != nil {
+			return err
+		}
+		switch action {
+		case "inspect":
+			return remote.Inspect(ctx, record)
+		case "attach":
+			return remote.Attach(ctx, record)
+		case "stop":
+			if err := remote.Stop(ctx, record); err != nil {
+				return err
+			}
+			fmt.Printf("Stopped tmux session %s.\n", args[1])
+			return nil
+		}
+	}
+	return errors.New(sessionUsage)
+}
+
+func launch(ctx context.Context, store session.Store, action string, args []string) error {
+	flags := flag.NewFlagSet("kitemux session "+action, flag.ContinueOnError)
 	dir := flags.String("dir", "", "absolute directory on the execution host (defaults to home)")
-	if err := flags.Parse(args[1:]); err != nil {
+	var counter bool
+	if action == "start" {
+		flags.BoolVar(&counter, "counter", false, "run a continuity counter instead of a shell")
+	}
+	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
 		}
 		return err
 	}
-	if flags.NArg() != 1 {
+	if action == "probe" {
+		if flags.NArg() != 1 {
+			return errors.New(sessionUsage)
+		}
+		return remote.Probe(ctx, flags.Arg(0), *dir)
+	}
+	if flags.NArg() != 2 {
 		return errors.New(sessionUsage)
 	}
-	return remote.Probe(ctx, flags.Arg(0), *dir)
+	host, name := flags.Arg(0), flags.Arg(1)
+	if err := remote.ValidateTarget(host, *dir); err != nil {
+		return err
+	}
+	record, err := store.Reserve(name, host)
+	if err != nil {
+		return err
+	}
+	if err := remote.Start(ctx, record, *dir, counter); err != nil {
+		return fmt.Errorf("start unconfirmed: %w. Check with kitemux session inspect %s", err, name)
+	}
+	fmt.Printf("Attach with kitemux session attach %s\n", name)
+	return nil
 }

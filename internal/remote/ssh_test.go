@@ -9,16 +9,16 @@ import (
 
 func TestValidateTarget(t *testing.T) {
 	for _, bad := range []string{"", "-F", "user@host", "foo:22", "h;exit", "two words", "alias\n", "a/b"} {
-		if validateTarget(bad, "") == nil {
+		if ValidateTarget(bad, "") == nil {
 			t.Errorf("accepted host %q", bad)
 		}
 	}
 	for _, bad := range []string{"relative", "~/src", "/a\x00b", "/a\nb"} {
-		if validateTarget("studio", bad) == nil {
+		if ValidateTarget("studio", bad) == nil {
 			t.Errorf("accepted path %q", bad)
 		}
 	}
-	if err := validateTarget("studio-1.local", "/a b/今天's work"); err != nil {
+	if err := ValidateTarget("studio-1.local", "/a b/今天's work"); err != nil {
 		t.Fatal(err)
 	}
 }

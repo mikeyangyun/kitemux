@@ -15,7 +15,8 @@ import (
 
 var hostAlias = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,252}$`)
 
-func validateTarget(host, dir string) error {
+// ValidateTarget checks caller input before the CLI reserves a run name.
+func ValidateTarget(host, dir string) error {
 	if !hostAlias.MatchString(host) {
 		return errors.New("use an SSH host alias without a user, port or options")
 	}
@@ -51,7 +52,7 @@ func sshArgs(host string, interactive bool, command string) []string {
 }
 
 func ssh(ctx context.Context, host string, interactive bool, script string, args ...string) error {
-	if err := validateTarget(host, ""); err != nil {
+	if err := ValidateTarget(host, ""); err != nil {
 		return err
 	}
 	if !interactive {
@@ -92,7 +93,7 @@ if [ -n "$1" ]; then cd "$1"; else cd "$HOME"; fi
 
 // Probe checks the same remote directory and tools used to start a session.
 func Probe(ctx context.Context, host, dir string) error {
-	if err := validateTarget(host, dir); err != nil {
+	if err := ValidateTarget(host, dir); err != nil {
 		return err
 	}
 	return ssh(ctx, host, false, prerequisites+workdir+`
