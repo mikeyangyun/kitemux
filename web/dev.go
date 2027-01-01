@@ -5,6 +5,8 @@ package web
 
 import "net/http"
 
+const Development = true
+
 func Handler() http.Handler {
 	return http.NotFoundHandler()
 }

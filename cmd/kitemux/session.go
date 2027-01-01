@@ -20,6 +20,14 @@ const sessionUsage = `Usage: kitemux session probe [--dir /path] HOST
 
 Use a new name for each run. Detach with Ctrl-b then d. Reattach with the same name.`
 
+func sessionStore() (session.Store, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return session.Store{}, err
+	}
+	return session.Store{Dir: filepath.Join(home, ".kitemux", "sessions")}, nil
+}
+
 func runSession(ctx context.Context, args []string) error {
 	if len(args) == 0 {
 		return errors.New(sessionUsage)
@@ -28,11 +36,10 @@ func runSession(ctx context.Context, args []string) error {
 		fmt.Println(sessionUsage)
 		return nil
 	}
-	home, err := os.UserHomeDir()
+	store, err := sessionStore()
 	if err != nil {
 		return err
 	}
-	store := session.Store{Dir: filepath.Join(home, ".kitemux", "sessions")}
 	action := args[0]
 	switch action {
 	case "probe", "start":

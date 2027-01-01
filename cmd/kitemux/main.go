@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mikeyangyun/kitemux/internal/server"
+	"github.com/mikeyangyun/kitemux/internal/session"
 )
 
 func main() {
@@ -27,7 +28,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	const usage = "Usage: kitemux serve [--port 8787]\n" + sessionUsage
+	const usage = "Usage: kitemux serve [--port 8787] [--session NAME ...]\n" + sessionUsage
 	if len(args) > 0 && args[0] == "session" {
 		return runSession(ctx, args[1:])
 	}
@@ -40,6 +41,19 @@ func run(ctx context.Context, args []string) error {
 	}
 	flags := flag.NewFlagSet("kitemux serve", flag.ContinueOnError)
 	port := flags.Int("port", 8787, "HTTP port on 127.0.0.1")
+	allowed := make(map[string]session.Record)
+	flags.Func("session", "allow an existing run in the browser (repeatable)", func(name string) error {
+		store, err := sessionStore()
+		if err != nil {
+			return err
+		}
+		record, err := store.Load(name)
+		if err != nil {
+			return err
+		}
+		allowed[name] = record
+		return nil
+	})
 	if err := flags.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return nil
@@ -57,14 +71,19 @@ func run(ctx context.Context, args []string) error {
 	if err != nil {
 		return fmt.Errorf("start KiteMux: %w", err)
 	}
+	console := server.NewConsole(listener.Addr().String(), allowed)
 	srv := &http.Server{
-		Handler:           server.NewHandler(),
+		Handler:           console.Handler(),
+		BaseContext:       func(net.Listener) context.Context { return ctx },
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
 	slog.Info("KiteMux listening", "url", "http://"+listener.Addr().String())
+	if len(allowed) > 0 {
+		fmt.Println("Terminal access code:", console.Code())
+	}
 
 	select {
 	case err := <-done:

@@ -4,7 +4,8 @@ import { defineConfig } from 'vite'
 const localServer = {
   host: '127.0.0.1',
   strictPort: true,
-  proxy: { '/api': 'http://127.0.0.1:8787' },
+  proxy: { '/api': { target: 'http://127.0.0.1:8787', ws: true } },
+  headers: { 'X-Frame-Options': 'DENY' },
 }
 
 export default defineConfig({

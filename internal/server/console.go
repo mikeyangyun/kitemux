@@ -1,0 +1,84 @@
+package server
+
+import (
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/json"
+	"io"
+	"net/http"
+	"sort"
+	"strings"
+
+	"github.com/mikeyangyun/kitemux/internal/session"
+)
+
+// Console pins the explicitly selected records for this server's lifetime.
+type Console struct {
+	host        string
+	allowed     map[string]session.Record
+	code, token string
+}
+
+func NewConsole(host string, allowed map[string]session.Record) *Console {
+	return &Console{host: host, allowed: allowed, code: rand.Text(), token: rand.Text()}
+}
+
+func (c *Console) Code() string { return c.code }
+
+func (c *Console) cookieName() string {
+	return "kitemux-" + strings.ReplaceAll(c.host, ":", "-")
+}
+
+func sameOrigin(w http.ResponseWriter, r *http.Request) bool {
+	origins := r.Header.Values("Origin")
+	if len(origins) != 1 || origins[0] != "http://"+r.Host {
+		http.Error(w, "Invalid console origin", http.StatusForbidden)
+		return false
+	}
+	return true
+}
+
+func (c *Console) login(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if !sameOrigin(w, r) {
+		return
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 128))
+	if err != nil || subtle.ConstantTimeCompare(body, []byte(c.code)) != 1 {
+		http.Error(w, "Invalid access code", http.StatusUnauthorized)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{Name: c.cookieName(), Value: c.token, Path: "/api/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (c *Console) authorized(w http.ResponseWriter, r *http.Request) bool {
+	w.Header().Set("Cache-Control", "no-store")
+	cookie, err := r.Cookie(c.cookieName())
+	if err != nil || subtle.ConstantTimeCompare([]byte(cookie.Value), []byte(c.token)) != 1 {
+		http.Error(w, "Unlock the console first", http.StatusUnauthorized)
+		return false
+	}
+	return true
+}
+
+func (c *Console) sessions(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	if r.Header.Get("Origin") != "" && !sameOrigin(w, r) {
+		return
+	}
+	if len(c.allowed) > 0 && !c.authorized(w, r) {
+		return
+	}
+	type entry struct {
+		Name string `json:"name"`
+		Host string `json:"host"`
+	}
+	list := make([]entry, 0, len(c.allowed))
+	for name, record := range c.allowed {
+		list = append(list, entry{name, record.Host})
+	}
+	sort.Slice(list, func(i, j int) bool { return list[i].Name < list[j].Name })
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(list)
+}

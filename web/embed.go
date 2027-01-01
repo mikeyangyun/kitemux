@@ -9,6 +9,8 @@ import (
 	"net/http"
 )
 
+const Development = false
+
 //go:embed dist
 var bundle embed.FS
 
