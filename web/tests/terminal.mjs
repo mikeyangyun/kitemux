@@ -88,11 +88,18 @@ try {
     const screen = document.querySelector('.xterm-screen')
     return panel.clientHeight <= 380 && screen.clientHeight < 300
   })
-  await mobile.getByRole('button', { name: 'Show keyboard' }).tap()
-  await mobile.keyboard.type('stty size > "$TMUX_TMPDIR/short"')
-  await mobile.getByRole('button', { name: 'Enter', exact: true }).tap()
-  const short = parseInt(await marker('short'), 10)
   await checkFit(mobile)
+  // A completed browser layout precedes SIGWINCH propagation through SSH
+  // and the tmux client. Read a fresh remote measurement on every attempt.
+  let short = tall
+  for (let attempt = 0; attempt < 10 && short >= tall - 5; attempt++) {
+    if (attempt) await delay(150)
+    const name = 'short-' + attempt
+    await mobile.getByRole('button', { name: 'Show keyboard' }).tap()
+    await mobile.keyboard.type(`stty size > "$TMUX_TMPDIR/${name}"`)
+    await mobile.getByRole('button', { name: 'Enter', exact: true }).tap()
+    short = parseInt(await marker(name), 10)
+  }
   assert.ok(short > 1 && short < tall - 5, `remote rows did not shrink: ${tall} -> ${short}`)
   await mobile.close()
   console.log(`${BROWSER} passed: exclusive writer, same PID and state, touch input, ${tall} -> ${short} rows`)
