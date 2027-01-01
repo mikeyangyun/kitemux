@@ -44,7 +44,8 @@ controller. Direct phone access over another network remains separate work.
 
 ## When to revisit
 
-Revisit authorization before non-loopback service, multiple users or device pairing.
+[ADR 0008](0008-phone-pairing.md) adds an opt-in listener for one paired browser.
+Revisit authorization before supporting multiple users or Internet access.
 Revisit writer ownership for read-only observers or explicit handoff. Use device
 testing to decide whether the touch toolbar needs a dedicated text composer.
 

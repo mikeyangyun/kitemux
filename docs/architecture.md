@@ -7,6 +7,9 @@ proxies API calls. In a release build Go serves both the console and API from on
 ```mermaid
 flowchart LR
   Browser["Browser / installed web app"] -->|HTTP| Server["KiteMux · Go"]
+  Phone["Paired phone browser"] -->|HTTP or HTTPS| LAN["Optional private IPv4 listener"]
+  LAN -->|Same workspace| Workspace
+  LAN -->|WS or WSS| Bridge
   Server --> Health["GET /api/health"]
   Server --> Web["Embedded React build"]
   CLI["KiteMux CLI"] --> Store["Local run records"]
@@ -169,11 +172,48 @@ completion from terminal text.
 
 ## Access boundary
 
-The console listens on IPv4 loopback. Plain `serve` exposes no terminals.
+The console always has an IPv4 loopback listener. Plain `serve` exposes no terminals.
 `--session` allows terminal input for selected names. `--manage` allows a trusted
 operator to register SSH targets, launch shells or Codex and control workspace runs. These
 modes are mutually exclusive. The management API never enumerates other CLI records.
 Management writes require the console cookie, an exact origin and a bounded JSON
 body. OpenSSH retains control of credentials and host verification. The controller
-trusts its local account, local services and SSH configuration. Remote browser access
-requires a separate transport and access review. This release includes no tunnel.
+trusts its local account, local services and SSH configuration.
+
+## Phone pairing
+
+Only the bundled `serve --manage --lan` mode adds a listener. The controller binds
+one assigned private IPv4 address on the configured port. The listener checks
+the peer's source address against the selected interface subnet and rejects
+unexpected Host and Origin values. Forwarding headers have no authority.
+Each listener serves the web app, API and WebSocket on its own origin.
+
+```mermaid
+sequenceDiagram
+  participant Mac as Local browser
+  participant Go as Controller
+  participant Phone as Phone browser
+  Mac->>Go: Unlock over loopback with printed code
+  Mac->>Go: POST /api/pairing
+  Go-->>Mac: Single-use URL and lifetime
+  Mac-->>Phone: Scan locally rendered QR
+  Phone->>Go: GET / on LAN address
+  Note over Phone: Clear fragment before loading workspace
+  Phone->>Go: POST /api/pair with invitation in body
+  Go-->>Phone: Independent phone cookie
+  Phone->>Go: Create or attach using existing management API
+  Mac->>Go: DELETE /api/pairing
+  Go--xPhone: Cancel phone requests and terminal connection
+  Note over Go: Remote tmux and local login survive
+```
+
+The local browser polls `GET /api/pairing` while the dialog is visible. Only a
+local authenticated write can generate a new invitation or revoke access.
+The LAN listener accepts only the phone cookie for protected requests. Both
+listeners share the workspace lock, immutable run identities and in-process
+writer registry. Each authorized phone request is tied to the paired session's
+cancellation context, including after WebSocket upgrade.
+
+The [Wi-Fi guide](wifi.md) covers transport choices and limitations.
+[ADR 0008](adr/0008-phone-pairing.md) explains the trust model and expiry policy.
+This mode provides no public endpoint or tunnel.

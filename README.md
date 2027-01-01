@@ -40,6 +40,26 @@ Keep this code private. It grants access to the controller's SSH capabilities an
 all browser-managed runs. See the [management guide](docs/management.md) for scope,
 mobile interaction and recovery.
 
+## Pair a phone on home Wi-Fi
+
+After `make install`, stop the current server and run `make wifi` on the controller.
+This runs the bundled `serve --manage --lan` mode. Keep both devices on the same
+trusted private network. **The shortcut uses unencrypted HTTP.** Anyone who can
+intercept that traffic could read terminal data or take over the session.
+Use [HTTPS](docs/wifi.md#https) for sensitive work. Never forward this port.
+
+1. On the Mac, open [the local console](http://127.0.0.1:8787/) and enter the
+   code printed in the terminal. Select **Pair phone** next to the workspace actions.
+2. Scan the QR code with the phone camera within two minutes. Open the link
+   in your regular browser. The phone gets full workspace access.
+3. Choose **New session**, **Codex**, a host, a fresh name and the project directory.
+   Use **Create and open**. Add a host first if the workspace is empty.
+4. On the Mac, use **Phone access → Revoke access** to disconnect the phone
+   and keep the remote sessions running.
+
+See the [Wi-Fi guide](docs/wifi.md) for multiple adapters, pairing lifetime,
+firewall checks and phone verification. `make manage` stays local.
+
 ## Run Codex
 
 Install and sign in to [Codex CLI](https://developers.openai.com/codex/cli/)

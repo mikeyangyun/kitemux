@@ -21,6 +21,7 @@ Closing a tab leaves the browser unlocked. Restarting the server rotates the cod
 | `serve` | Health and empty session list |
 | `serve --session work-1` | Interactive terminal for each explicitly selected run |
 | `serve --manage` | Register SSH hosts and create, attach to, inspect and stop workspace runs |
+| `serve --manage --lan` | Same workspace, plus [one paired phone browser](wifi.md) on a private subnet |
 
 Management is for the trusted controller operator. The operator can add any valid
 target reachable with the account's SSH configuration and credentials. A shell
@@ -61,8 +62,9 @@ management list. Use [terminal sharing](browser-terminal.md) to share those runs
 
 On small screens the forms open from the bottom. Tap the terminal to focus
 input and use the [touch controls](browser-terminal.md#touch-and-keyboard)
-for special keys. The server listens on the controller's loopback interface.
-A separate trusted connection is required to reach it from a phone.
+for special keys. By default the server listens on the controller's loopback
+interface. To use a phone on the same trusted network, start with `make wifi`
+and [scan the QR code](wifi.md#pair-a-phone).
 
 ## Recovery
 

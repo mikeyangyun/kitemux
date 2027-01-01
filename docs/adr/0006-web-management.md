@@ -41,5 +41,5 @@ entry on each change.
 ## When to revisit
 
 Consider SQLite when the index grows, multiple writers need coordination or both
-writes must commit together. Revisit authorization before allowing multiple users
-or direct network access.
+writes must commit together. [ADR 0008](0008-phone-pairing.md) extends this mode
+to one paired phone on a trusted LAN. Multiple users require a new access model.

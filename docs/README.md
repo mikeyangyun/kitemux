@@ -3,6 +3,7 @@
 Read the [architecture overview](architecture.md) for the current components and their
 boundaries. See [local development](../README.md#develop) for build and test commands.
 Start with [host and session management](management.md) to operate the workspace in a browser.
+Use the [Wi-Fi guide](wifi.md) to pair a phone with a controller on the same private network.
 The [Codex guide](codex.md) covers remote setup, interactive prompts and continuity.
 The [SSH session guide](sessions.md) covers prerequisites, commands, recovery and
 continuity checks.
@@ -20,6 +21,7 @@ reattachment and end-to-end testing.
 | [0005](adr/0005-browser-terminal.md) | Accepted | Attach one browser writer to an explicitly shared run |
 | [0006](adr/0006-web-management.md) | Accepted | Enable browser host and session management explicitly |
 | [0007](adr/0007-interactive-codex.md) | Accepted | Launch interactive Codex CLI directly in a dedicated tmux pane |
+| [0008](adr/0008-phone-pairing.md) | Accepted | Pair one phone through a separate, opt-in LAN listener |
 
 ## Keeping the record useful
 

@@ -22,7 +22,8 @@ the account is signed in.
 ## Start and use Codex
 
 1. Run [management mode](management.md#start-the-console) and unlock the console.
-   Save the host under **Hosts**.
+   For a phone on home Wi-Fi, start with `make wifi` and use
+   [phone pairing](wifi.md#pair-a-phone). Save the host under **Hosts**.
 2. Under **Sessions**, select **New session** and choose **Codex**. Select the
    host, enter a fresh name and check the working directory. Selecting a host
    resets that field to its default. A blank field selects the remote home.

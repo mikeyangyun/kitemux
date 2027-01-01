@@ -37,10 +37,10 @@ Tap the terminal or the keyboard icon to focus input. The bottom row sends **Esc
 foreground command. Use **Detach** to leave it running. The terminal resizes with the
 visible viewport and respects safe areas. Zoom remains available.
 
-The listener is on `127.0.0.1` on the controller. On a phone, that address points to
-the phone itself. A phone needs a separately configured trusted connection that can
-reach the controller's loopback listener under the expected origin. The mobile layout
-alone does not provide a LAN or cellular connection. Keep this build off public networks.
+On a phone, `127.0.0.1` points to the phone itself. For a home network use
+[Wi-Fi pairing](wifi.md) from the management console. The phone and controller
+share one writer per run. Detach on one device before opening the same terminal
+on the other. Cellular access is outside this mode.
 
 ## Recovery and access
 
@@ -78,7 +78,8 @@ BROWSER=webkit make test-browser
 The test runs the bundled server and a disposable SSH fixture. It checks exclusive
 writing, reconnecting after a tab closes, a retained shell PID and variable, touch
 input and a shorter terminal after the visible area shrinks. It also tests the
-[management workflow](management.md#verification). CI runs Chromium.
+[management workflow](management.md#verification) and [phone pairing](wifi.md#verification).
+CI runs Chromium.
 Physical keyboard behavior, IME composition and app switching on a phone still need
 device testing. For acceptance, check keyboard show and hide, rotation, Chinese text
 entry, cursor movement, pasted text and resuming after background suspension.
