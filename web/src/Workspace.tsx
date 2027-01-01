@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { change, RequestError, type Host, type ManagedRun } from './workspaceApi'
 import type { Run } from './Sessions'
+import { SessionFields } from './SessionFields'
 import './workspace.css'
 
 type Props = {
@@ -11,6 +12,21 @@ type Props = {
 }
 
 type Editor = { kind: 'host'; host?: Host } | { kind: 'remove'; host: Host }
+  | { kind: 'session' } | { kind: 'stop'; run: ManagedRun }
+
+const labels = {
+  ready: 'Ready', unknown: 'Unknown', stopped: 'Stopped', missing: 'Missing',
+  starting: 'Starting…', stopping: 'Stopping…', checking: 'Checking…',
+}
+
+function dialogText(editor: Editor) {
+  switch (editor.kind) {
+    case 'host': return { title: editor.host ? 'Edit host' : 'Add host', submit: 'Save host' }
+    case 'remove': return { title: 'Remove host?', submit: 'Remove host' }
+    case 'session': return { title: 'New session', submit: 'Create and open' }
+    case 'stop': return { title: 'Stop this session?', submit: 'Stop session' }
+  }
+}
 
 function Dialog({ title, submit, busy, error, danger, onSave, close, children }: {
   title: string
@@ -87,6 +103,7 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
   const [reachable, setReachable] = useState('')
   const lock = useRef(false)
   const managingHosts = tab === 'Hosts'
+  const addHost = managingHosts || hosts.length === 0
 
   function edit(next?: Editor) {
     setError('')
@@ -115,6 +132,16 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
   function save(data: FormData) {
     if (!editor) return
     void submit('save', async () => {
+      if (editor.kind === 'session') {
+        const run = await change<ManagedRun>('sessions', Object.fromEntries(data))
+        open(run)
+        return
+      }
+      if (editor.kind === 'stop') {
+        const name = editor.run.name
+        await change('sessions/' + encodeURIComponent(name) + '/stop', { confirm: name })
+        return
+      }
       const current = editor.host
       const path = current ? 'hosts/' + encodeURIComponent(current.alias) : 'hosts'
       if (editor.kind === 'remove') {
@@ -139,11 +166,10 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
             </button>
           ))}
         </nav>
-        {(managingHosts || !hosts.length) && (
-          <button className="primary" disabled={!!busy} onClick={() => edit({ kind: 'host' })}>
-            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" /></svg>Add host
-          </button>
-        )}
+        <button className="primary" disabled={!!busy} onClick={() => edit(addHost ? { kind: 'host' } : { kind: 'session' })}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" /></svg>
+          {addHost ? 'Add host' : 'New session'}
+        </button>
       </div>
       {!editor && error && <p role="alert">{error}</p>}
       {managingHosts ? (
@@ -176,22 +202,41 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
             <h3>No sessions yet</h3>
             <p>{hosts.length ? 'Choose a host to start your first shell.' : 'Add a host to create a remote shell.'}</p>
           </li>}
-          {runs.map(run => (
-            <li key={run.name} className="managed-row">
-              <span className="run-icon"><Icon /></span>
-              <div className="item-details"><strong>{run.name}</strong><p>{run.host} · {run.directory || 'Remote home'}</p></div>
-              <button className="primary" disabled={run.status !== 'ready'} onClick={() => open(run)}>Open terminal</button>
-            </li>
-          ))}
+          {runs.map(run => {
+            const canOpen = run.status === 'ready' || run.status === 'unknown'
+            const canCheck = canOpen || (run.status === 'missing' && hosts.some(h => h.alias === run.host))
+            const key = 'check-' + run.name
+            return (
+              <li key={run.name} className="managed-row">
+                <span className="run-icon"><Icon /></span>
+                <div className="item-details">
+                  <strong>{run.name}</strong>
+                  <span className="status" data-result={run.status}>{labels[run.status]}</span>
+                  <p>{run.host} · {run.directory || 'Remote home'}</p>
+                  <small>Last update <time dateTime={run.updatedAt}>{new Date(run.updatedAt).toLocaleString()}</time></small>
+                </div>
+                {canCheck && <div className="row-actions">
+                  {canOpen && <button className="primary" disabled={!!busy} onClick={() => open(run)}>Open terminal</button>}
+                  <button disabled={!!busy} onClick={() => void submit(key, async () => {
+                    await change('sessions/' + encodeURIComponent(run.name) + '/inspect')
+                  })}>{busy === key ? 'Checking…' : 'Check'}</button>
+                  {canOpen && <button className="danger" disabled={!!busy} onClick={() => edit({ kind: 'stop', run })}>Stop</button>}
+                </div>}
+              </li>
+            )
+          })}
         </ul>
       )}
       {editor && (
-        <Dialog title={editor.kind === 'remove' ? 'Remove host?' : editor.host ? 'Edit host' : 'Add host'}
-          submit={editor.kind === 'remove' ? 'Remove host' : 'Save host'} busy={!!busy}
-          error={error} danger={editor.kind === 'remove'} onSave={save} close={() => edit()}>
-          {editor.kind === 'remove'
-            ? <p>Remove <strong>{editor.host.alias}</strong> from this workspace? Its SSH configuration and session history will stay intact.</p>
-            : <HostFields host={editor.host} />}
+        <Dialog {...dialogText(editor)} busy={!!busy} error={error}
+          danger={editor.kind === 'remove' || editor.kind === 'stop'} onSave={save} close={() => edit()}>
+          {editor.kind === 'host' && <HostFields host={editor.host} />}
+          {editor.kind === 'remove' && <p>Remove <strong>{editor.host.alias}</strong> from this workspace? Its SSH configuration and session history will stay intact.</p>}
+          {editor.kind === 'session' && <SessionFields hosts={hosts} />}
+          {editor.kind === 'stop' && <>
+            <p className="stop-target"><strong>{editor.run.name}</strong><br />{editor.run.host} · {editor.run.directory || 'Remote home'}</p>
+            <p>This ends all windows and panes in the tmux session. Unsaved work may be lost. To keep it running, cancel and detach.</p>
+          </>}
         </Dialog>
       )}
     </section>
