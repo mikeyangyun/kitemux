@@ -52,7 +52,7 @@ tag. The executable runs without Node.js or a separate web server.
 | [web/public](web/public) | Icons and the web app manifest |
 | [web/embed.go](web/embed.go) | Go adapter for the production web bundle |
 
-The [architecture notes](docs/architecture.md) describe the planned SSH and tmux integration.
+See the [documentation index](docs/README.md) for architecture, design decisions and their trade-offs.
 
 ## License
 

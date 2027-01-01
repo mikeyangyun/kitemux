@@ -1,0 +1,20 @@
+# KiteMux documentation
+
+Read the [architecture overview](architecture.md) for the current components and their
+boundaries. See [local development](../README.md#develop) for build and test commands.
+
+## Architecture decision records
+
+| Record | Status | Decision |
+| --- | --- | --- |
+| [0001](adr/0001-go-controller.md) | Accepted | Build the self-hosted controller in Go |
+| [0002](adr/0002-web-first.md) | Accepted | Share one Web + PWA client across desktop and mobile |
+| [0003](adr/0003-ssh-tmux-runtime.md) | Accepted | Keep the workload on the execution host under tmux |
+
+## Keeping the record useful
+
+Maintain the current behavior in the overview and operational guides. For a consequential
+choice, add a numbered Markdown record under `adr/` and link it here. Describe the problem,
+options, decision, consequences and conditions for reconsideration. Mark open choices
+**Proposed**. When a decision changes, link the old and new records and mark the old one
+**Superseded** so the rationale remains available.

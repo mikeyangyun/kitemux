@@ -11,3 +11,5 @@
 - Never commit credentials, terminal recordings, private host details or generated build output.
   Use temporary directories and synthetic data for connection tests. Report which scenarios ran.
 - Keep reconnect, start and stop separate. A failed probe must not launch a second process.
+- Update the relevant Markdown guides with behavior or architecture changes. Record important
+  decisions and their trade-offs in [docs/adr](docs/adr) and link them from [docs](docs/README.md).
