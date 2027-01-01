@@ -1,4 +1,4 @@
-.PHONY: build install web check run dev-api dev-web
+.PHONY: build install web check test-ssh run dev-api dev-web
 
 build: web
 	go build -tags webui -o bin/kitemux ./cmd/kitemux
@@ -13,6 +13,9 @@ check: web
 	go vet -tags webui ./...
 	go test ./...
 	go test -tags webui ./...
+
+test-ssh: build
+	python3 tests/ssh_loopback.py
 
 run: build
 	./bin/kitemux serve

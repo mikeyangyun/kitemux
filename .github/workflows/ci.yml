@@ -25,5 +25,11 @@ jobs:
       - name: Install the pinned pnpm version
         run: npm install --global "$(node -p "require('./web/package.json').packageManager")"
       - run: make install
-      - run: make check build
+      - name: Prepare loopback SSH test tools
+        run: |
+          if ! command -v tmux || ! test -x /usr/sbin/sshd; then
+            sudo apt-get update
+            sudo apt-get install -y tmux openssh-server
+          fi
+      - run: make check test-ssh
       - run: ./bin/kitemux --help

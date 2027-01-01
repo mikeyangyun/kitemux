@@ -48,6 +48,19 @@ Closing the last pane normally ends that session.
    Stop `trial-1` and confirm that attaching to it fails while `trial-2` remains intact.
    Stop the second test session when finished.
 
+## Automated loopback test
+
+Run `make install` once and `make check test-ssh` from the repository root as a non-root
+user. The integration test requires Python 3.9+, `ssh-keygen`, `/usr/bin/ssh`,
+`/usr/sbin/sshd` and tmux on PATH. The standard Go tests work without a running SSH server.
+
+The test starts an isolated SSH daemon on an ephemeral loopback port. It generates
+temporary keys and pins the host key in a test-only configuration. It tests unknown
+key rejection, a path with spaces and an apostrophe, duplicate starts, abrupt client
+loss, terminal reattachment, ordinary detach and isolation from a second shell.
+It cleans up its own sessions, keys and daemon. It does not enable system-wide remote
+login. A separate machine and real network interruption still require manual testing.
+
 ## Failure and recovery
 
 Each controller account keeps a [private mapping](adr/0004-run-identity.md) in
