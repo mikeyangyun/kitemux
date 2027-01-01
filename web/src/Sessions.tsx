@@ -90,10 +90,8 @@ export function Sessions({ onOpen, revision }: Props) {
   const reload = () => setAttempt(n => n + 1)
   if (state === 'scan') return <ScanAgain />
   if (typeof state === 'object' && !Array.isArray(state)) {
-    return <>
-      {state.controller && <PhoneAccess />}
-      <Workspace hosts={state.hosts} runs={state.runs} reload={reload} open={onOpen} />
-    </>
+    return <Workspace hosts={state.hosts} runs={state.runs} reload={reload} open={onOpen}
+      phoneAccess={state.controller && <PhoneAccess />} />
   }
 
   return (

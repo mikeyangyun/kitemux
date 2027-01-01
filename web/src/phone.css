@@ -1,5 +1,6 @@
-.phone-access { display: flex; justify-content: flex-end; margin-top: 16px; }
-.phone-access button { min-height: 44px; justify-content: center; }
+.phone-access { display: flex; margin-left: auto; }
+.phone-access > button { flex: 1; white-space: nowrap; }
+.phone-access > button[data-paired=true] { color: #087354; background: #effaf6; border-color: #a7dfc9; }
 .phone-dialog { text-align: center; width: min(410px, 100% - 24px); }
 .phone-dialog p { margin-top: 10px; text-wrap: pretty; }
 .phone-dialog .phone-qr {
@@ -16,6 +17,12 @@
 .phone-warning { background: #fff4df; color: #834709; border-radius: 9px; font-size: 14px; padding: 10px; }
 .phone-dialog .form-actions { margin-top: 18px; justify-content: center; flex-wrap: wrap; }
 .phone-dialog .form-actions button { flex: 1 0 auto; }
+@media (max-width: 760px) {
+  .workspace-toolbar:has(.phone-access) nav { flex-basis: 100%; }
+  .workspace-toolbar:has(.phone-access) > button { flex: 1 0 auto; }
+  .workspace-toolbar:has(.phone-access) { gap: 10px; }
+  .workspace-toolbar:has(.phone-access) > button, .phone-access > button { padding-inline: 9px; font-size: 14px; }
+}
 @media (max-width: 520px) {
   .phone-dialog { width: 100%; }
 }

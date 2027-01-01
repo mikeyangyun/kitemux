@@ -6,6 +6,7 @@ import './workspace.css'
 
 type Props = {
   hosts: Host[]
+  phoneAccess?: ReactNode
   runs: ManagedRun[]
   reload: () => void
   open: (run: Run) => void
@@ -104,7 +105,7 @@ function RunTarget({ run }: { run: ManagedRun }) {
   )
 }
 
-export function Workspace({ hosts, runs, reload, open }: Props) {
+export function Workspace({ hosts, runs, reload, open, phoneAccess }: Props) {
   const [tab, setTab] = useState<'Sessions' | 'Hosts'>('Sessions')
   const [editor, setEditor] = useState<Editor>()
   const [error, setError] = useState('')
@@ -175,6 +176,7 @@ export function Workspace({ hosts, runs, reload, open }: Props) {
             </button>
           ))}
         </nav>
+        {phoneAccess}
         <button className="primary" disabled={!!busy} onClick={() => edit(addHost ? { kind: 'host' } : { kind: 'session' })}>
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" /></svg>
           {addHost ? 'Add host' : 'New session'}

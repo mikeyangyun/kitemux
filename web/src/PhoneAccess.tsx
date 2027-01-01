@@ -117,7 +117,7 @@ export function PhoneAccess() {
 
   return (
     <div className="phone-access">
-      <button onClick={() => {
+      <button data-paired={paired} onClick={() => {
         ref.current?.showModal()
         setVisible(true)
         void update()
