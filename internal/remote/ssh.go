@@ -83,12 +83,17 @@ const prerequisites = `
 PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
 if ! command -v tmux >/dev/null 2>&1; then
  echo 'KiteMux requires tmux on the execution host. Check the non-interactive SSH PATH.' >&2
- exit 1
+ exit 70
 fi
 `
 
 const workdir = `
-if [ -n "$1" ]; then cd "$1"; else cd "$HOME"; fi
+if [ -n "$1" ]; then cd "$1" || exit 71; else cd "$HOME" || exit 71; fi
+`
+
+const probeScript = prerequisites + workdir + `
+printf 'host=%s user=%s directory=%s\n' "$(hostname)" "$(id -un)" "$(pwd -P)"
+tmux -V
 `
 
 // Probe checks the same remote directory and tools used to start a session.
@@ -96,8 +101,5 @@ func Probe(ctx context.Context, host, dir string) error {
 	if err := ValidateTarget(host, dir); err != nil {
 		return err
 	}
-	return ssh(ctx, host, false, prerequisites+workdir+`
-printf 'host=%s user=%s directory=%s\n' "$(hostname)" "$(id -un)" "$(pwd -P)"
-tmux -V
-`, dir)
+	return ssh(ctx, host, false, probeScript, dir)
 }

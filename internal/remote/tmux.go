@@ -39,10 +39,16 @@ func Start(ctx context.Context, r session.Record, dir string, counter bool) erro
 
 const existing = prerequisites + `
 id=$1
-if ! tmux -L "$id" -f /dev/null has-session -t "=$id"; then
+detail=$(LC_ALL=C tmux -L "$id" -f /dev/null has-session -t "=$id" 2>&1) || {
+ status=$?
+ printf '%s\n' "$detail" >&2
  echo 'Could not confirm the original tmux session. No replacement was started.' >&2
+ case "$status:$detail" in
+  "1:no server running on "*"/$id" | "1:error connecting to "*"/$id (No such file or directory)" | \
+  "1:can't find session: $id" | "1:can't find session: =$id") exit 72 ;;
+ esac
  exit 1
-fi
+}
 `
 
 func Inspect(ctx context.Context, r session.Record) error {
@@ -59,8 +65,10 @@ func Attach(ctx context.Context, r session.Record) error {
 	return ssh(ctx, r.Host, true, attachScript, r.ID)
 }
 
-func Stop(ctx context.Context, r session.Record) error {
-	return ssh(ctx, r.Host, false, existing+`
+const stopScript = existing + `
 exec tmux -L "$id" kill-session -t "=$id"
-`, r.ID)
+`
+
+func Stop(ctx context.Context, r session.Record) error {
+	return ssh(ctx, r.Host, false, stopScript, r.ID)
 }
