@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/mikeyangyun/kitemux/internal/session"
 )
@@ -17,6 +18,7 @@ type Console struct {
 	host        string
 	allowed     map[string]session.Record
 	code, token string
+	writers     sync.Map // remote run ID -> active browser attachment
 }
 
 func NewConsole(host string, allowed map[string]session.Record) *Console {

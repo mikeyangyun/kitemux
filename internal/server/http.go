@@ -18,6 +18,7 @@ func (c *Console) Handler() http.Handler {
 	mux.HandleFunc("GET /api/sessions", c.sessions)
 	if len(c.allowed) > 0 {
 		mux.HandleFunc("POST /api/login", c.login)
+		mux.HandleFunc("GET /api/sessions/{name}/terminal", c.terminal)
 	}
 	mux.Handle("GET /", web.Handler())
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
