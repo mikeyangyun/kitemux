@@ -2,6 +2,7 @@
 
 import contextlib
 import errno
+import fcntl
 import os
 from pathlib import Path
 import pty
@@ -11,8 +12,10 @@ import select
 import shutil
 import signal
 import socket
+import struct
 import subprocess
 import tempfile
+import termios
 import time
 
 CLI = ["./bin/kitemux", "session"]
@@ -88,15 +91,20 @@ Host * !{HOST}
 def attach(env, *, drop, min_count=0):
     """Read a real tmux redraw. Kill only this client's process group or detach normally."""
     master, slave = pty.openpty()
+    # openpty can default to 0x0. Give tmux enough space to redraw a full line.
+    fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 100, 0, 0))
     client = subprocess.Popen(CLI + ["attach", "first"], env=env, start_new_session=True,
                               stdin=slave, stdout=slave, stderr=slave)
     os.close(slave)
     try:
         data = b""
         sample = None
+        redraw = None
         deadline = time.monotonic() + 12
         while time.monotonic() < deadline:
             if not select.select([master], [], [], 0.2)[0]:
+                if client.poll() is not None:
+                    break
                 continue
             try:
                 chunk = os.read(master, 8192)
@@ -112,12 +120,21 @@ def attach(env, *, drop, min_count=0):
                 data += chunk
                 lines = re.findall(rb"started=(\d+) pid=(\d+) count=(\d+)(?=\D)", data)
                 if lines and int(lines[-1][2]) >= min_count:
-                    sample = tuple(map(int, lines[-1]))
+                    current = tuple(map(int, lines[-1]))
                     if drop:
-                        return sample
-                    os.write(master, b"\x02d")
+                        return current
+                    # Initial output can be the old screen before the new client
+                    # is ready for keys. Wait for a fresh counter tick to detach.
+                    if redraw is None:
+                        redraw = current
+                    elif current[2] > redraw[2]:
+                        sample = current
+                        os.write(master, b"\x02")
+                        time.sleep(0.05)
+                        os.write(master, b"d")
         else:
-            raise TimeoutError("attached terminal did not finish")
+            phase = "detach" if sample else "live counter" if redraw else "initial redraw"
+            raise TimeoutError(f"timed out waiting for {phase}")
         assert sample and client.wait(timeout=5) == 0, "attachment or detach failed"
         return sample
     finally:
