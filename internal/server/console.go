@@ -11,10 +11,12 @@ import (
 	"sync"
 
 	"github.com/mikeyangyun/kitemux/internal/session"
+	"github.com/mikeyangyun/kitemux/internal/workspace"
 )
 
 // Console pins the explicitly selected records for this server's lifetime.
 type Console struct {
+	workspace   *workspace.Workspace
 	host        string
 	allowed     map[string]session.Record
 	code, token string
@@ -26,6 +28,14 @@ func NewConsole(host string, allowed map[string]session.Record) *Console {
 }
 
 func (c *Console) Code() string { return c.code }
+
+func NewManagement(host string, w *workspace.Workspace) *Console {
+	c := NewConsole(host, nil)
+	c.workspace = w
+	return c
+}
+
+func (c *Console) protected() bool { return c.workspace != nil || len(c.allowed) > 0 }
 
 func (c *Console) cookieName() string {
 	return "kitemux-" + strings.ReplaceAll(c.host, ":", "-")
@@ -69,7 +79,14 @@ func (c *Console) sessions(w http.ResponseWriter, r *http.Request) {
 	if r.Header.Get("Origin") != "" && !sameOrigin(w, r) {
 		return
 	}
-	if len(c.allowed) > 0 && !c.authorized(w, r) {
+	if c.workspace != nil {
+		w.Header().Set("X-KiteMux-Mode", "manage")
+	}
+	if c.protected() && !c.authorized(w, r) {
+		return
+	}
+	if c.workspace != nil {
+		writeJSON(w, http.StatusOK, c.workspace.Runs())
 		return
 	}
 	type entry struct {

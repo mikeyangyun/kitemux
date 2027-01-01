@@ -16,6 +16,7 @@ import (
 
 	"github.com/mikeyangyun/kitemux/internal/server"
 	"github.com/mikeyangyun/kitemux/internal/session"
+	"github.com/mikeyangyun/kitemux/internal/workspace"
 )
 
 func main() {
@@ -28,7 +29,7 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	const usage = "Usage: kitemux serve [--port 8787] [--session NAME ...]\n" + sessionUsage
+	const usage = "Usage: kitemux serve [--port 8787] [--manage | --session NAME ...]\n" + sessionUsage
 	if len(args) > 0 && args[0] == "session" {
 		return runSession(ctx, args[1:])
 	}
@@ -41,6 +42,7 @@ func run(ctx context.Context, args []string) error {
 	}
 	flags := flag.NewFlagSet("kitemux serve", flag.ContinueOnError)
 	port := flags.Int("port", 8787, "HTTP port on 127.0.0.1")
+	manage := flags.Bool("manage", false, "allow the unlocked browser to manage SSH hosts and shell sessions")
 	allowed := make(map[string]session.Record)
 	flags.Func("session", "allow an existing run in the browser (repeatable)", func(name string) error {
 		store, err := sessionStore()
@@ -67,11 +69,27 @@ func run(ctx context.Context, args []string) error {
 		return errors.New("port must be between 1 and 65535")
 	}
 
-	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(*port)))
+	address := net.JoinHostPort("127.0.0.1", strconv.Itoa(*port))
+	console := server.NewConsole(address, allowed)
+	if *manage {
+		if len(allowed) > 0 {
+			return errors.New("choose either --manage or --session")
+		}
+		store, err := sessionStore()
+		if err != nil {
+			return err
+		}
+		ws, err := workspace.Open(store)
+		if err != nil {
+			return fmt.Errorf("load managed hosts and sessions: %w", err)
+		}
+		defer ws.Close()
+		console = server.NewManagement(address, ws)
+	}
+	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		return fmt.Errorf("start KiteMux: %w", err)
 	}
-	console := server.NewConsole(listener.Addr().String(), allowed)
 	srv := &http.Server{
 		Handler:           console.Handler(),
 		BaseContext:       func(net.Listener) context.Context { return ctx },
@@ -81,7 +99,7 @@ func run(ctx context.Context, args []string) error {
 	done := make(chan error, 1)
 	go func() { done <- srv.Serve(listener) }()
 	slog.Info("KiteMux listening", "url", "http://"+listener.Addr().String())
-	if len(allowed) > 0 {
+	if *manage || len(allowed) > 0 {
 		fmt.Println("Terminal access code:", console.Code())
 	}
 

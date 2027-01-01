@@ -25,6 +25,9 @@ func (c *Console) terminal(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	record, ok := c.allowed[r.PathValue("name")]
+	if c.workspace != nil {
+		record, ok = c.workspace.Attachment(r.PathValue("name"))
+	}
 	if !ok {
 		http.NotFound(w, r)
 		return

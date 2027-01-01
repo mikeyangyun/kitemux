@@ -16,7 +16,10 @@ func (c *Console) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", health)
 	mux.HandleFunc("GET /api/sessions", c.sessions)
-	if len(c.allowed) > 0 {
+	if c.workspace != nil {
+		c.managementRoutes(mux)
+	}
+	if c.protected() {
 		mux.HandleFunc("POST /api/login", c.login)
 		mux.HandleFunc("GET /api/sessions/{name}/terminal", c.terminal)
 	}
@@ -24,7 +27,7 @@ func (c *Console) Handler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://"+c.host+"; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
-		if len(c.allowed) > 0 && r.Host != c.host && !(web.Development && (r.Host == "127.0.0.1:5173" || r.Host == "127.0.0.1:4173")) {
+		if c.protected() && r.Host != c.host && !(web.Development && (r.Host == "127.0.0.1:5173" || r.Host == "127.0.0.1:4173")) {
 			http.Error(w, "Invalid console host", http.StatusForbidden)
 			return
 		}
